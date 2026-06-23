@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#161b22">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="TaxHelper">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <title>Budgets</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script>
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+        if (window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) {
+            document.documentElement.classList.add('pwa-mode');
+        }
+    </script>
+</head>
+<body>
+    <nav class="nav">
+        <a href="/" class="logo">📊 TaxHelper</a>
+        <div class="nav-links">
+            <a href="/">Dashboard</a>
+            <a href="/accounts">📋 Accounts</a>
+            <a href="/journal">📓 Journal</a>
+            <a href="/reports">📊 Reports</a>
+            <a href="/budgets" class="active">🎯 Budgets</a>
+            <a href="/documents">📤 Documents</a>
+            <a href="/transactions">Transactions</a>
+            <a href="/calculator">Calculator</a>
+            <a href="/invoices">Invoices</a>
+            <a href="/organizer">Organizer</a>
+            <a href="/settings">⚙️</a>
+            {% if current_user %}
+            <span class="auth-link">{{ current_user.username }}</span>
+            <form method="POST" action="/logout" style="display:inline">
+                <button type="submit" class="auth-link" style="background:none;border:none;cursor:pointer">🚪</button>
+            </form>
+            {% endif %}
+        </div>
+        <div class="mode-badge">{{ mode|upper }}</div>
+    </nav>
+
+    <main class="container">
+        <h1>🎯 Budgets</h1>
+        <p class="muted" style="margin-bottom:1rem">Set spending limits per category and track actual vs budget.</p>
+
+        <div class="toolbar">
+            <div class="toolbar-form">
+                <a href="/budgets?period=month" class="btn {% if period == 'month' %}done{% endif %}">Monthly</a>
+                <a href="/budgets?period=year" class="btn {% if period == 'year' %}done{% endif %}">Yearly</a>
+            </div>
+        </div>
+
+        {% if budget_data %}
+        <div class="card">
+            <table class="table">
+                <thead>
+                    <tr><th>Category</th><th>Budget</th><th>Actual</th><th>Remaining</th><th>% Used</th><th></th></tr>
+                </thead>
+                <tbody>
+                    {% for bd in budget_data %}
+                    {% set pct = (bd.actual / bd.budget.amount * 100) if bd.budget and bd.budget.amount > 0 else 0 %}
+                    <tr>
+                        <td><strong>{{ bd.account.code }}</strong> {{ bd.account.name }}</td>
+                        <td>
+                            {% if bd.budget %}
+                                {{ currency_symbol }}{{ "%.2f"|format(bd.budget.amount) }}
+                            {% else %}
+                                <span class="muted">Not set</span>
+                            {% endif %}
+                        </td>
+                        <td class="red">{{ currency_symbol }}{{ "%.2f"|format(bd.actual) }}</td>
+                        <td class="{% if bd.remaining >= 0 %}green{% else %}red{% endif %}">
+                            {% if bd.budget %}{{ currency_symbol }}{{ "%.2f"|format(bd.remaining) }}{% else %}—{% endif %}
+                        </td>
+                        <td>
+                            {% if bd.budget and bd.budget.amount > 0 %}
+                            <div class="progress-bar">
+                                <div class="progress-fill {% if pct > 100 %}over{% elif pct > 80 %}warn{% endif %}" style="width:{{ pct|min(100) }}%"></div>
+                            </div>
+                            <small>{{ "%.0f"|format(pct) }}%</small>
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>
+                            <details style="display:inline">
+                                <summary style="cursor:pointer;font-size:0.8rem;color:#58a6ff">✏️</summary>
+                                <form method="POST" action="/budgets/save" style="display:inline-flex;gap:0.3rem">
+                                    <input type="hidden" name="account_id" value="{{ bd.account.id }}">
+                                    <input type="number" name="amount" step="0.01" value="{{ bd.budget.amount if bd.budget else 0 }}" size="8" style="width:100px">
+                                    <input type="hidden" name="period_month" value="{{ cur_month if period == 'month' else 0 }}">
+                                    <input type="text" name="notes" placeholder="Notes" value="{{ bd.budget.notes if bd.budget else '' }}" size="10">
+                                    <button type="submit" class="btn-sm">💾</button>
+                                </form>
+                            </details>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="card" style="text-align:center;padding:3rem">
+            <p class="muted" style="font-size:1.1rem">No expense accounts available for budgeting.</p>
+        </div>
+        {% endif %}
+    </main>
+</body>
+</html>

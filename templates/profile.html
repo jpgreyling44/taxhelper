@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#161b22">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="TaxHelper">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <title>{% if profile %}Edit{% else %}Setup{% endif %} Profile — TaxHelper</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script>
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+        if (window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) {
+            document.documentElement.classList.add('pwa-mode');
+        }
+    </script>
+</head>
+<body>
+    <nav class="nav">
+        <a href="/" class="logo">📊 TaxHelper</a>
+        <div class="nav-links">
+            <a href="/">Dashboard</a>
+            <a href="/accounts">📋 Accounts</a>
+            <a href="/journal">📓 Journal</a>
+            <a href="/reports">📊 Reports</a>
+            <a href="/budgets">🎯 Budgets</a>
+            <a href="/documents">📤 Documents</a>
+            <a href="/transactions">Transactions</a>
+            <a href="/calculator">Calculator</a>
+            <a href="/invoices">Invoices</a>
+            <a href="/organizer">Organizer</a>
+            <a href="/settings">⚙️</a>
+            {% if current_user %}
+            <span class="auth-link">{{ current_user.username }}</span>
+            <form method="POST" action="/logout" style="display:inline">
+                <button type="submit" class="auth-link" style="background:none;border:none;cursor:pointer">🚪</button>
+            </form>
+            {% endif %}
+        </div>
+        <div class="mode-badge">{{ mode|upper }}</div>
+    </nav>
+
+    <main class="container">
+        <h1>{% if profile %}✏️ Edit{% else %}👋 Let's Set Up{% endif %} Your Profile</h1>
+        <p class="muted" style="margin-bottom:1.5rem">
+            {% if mode == 'business' %}
+                Tell us about your business. This info appears on invoices and reports.
+            {% else %}
+                Tell us about yourself. This helps personalize your finances.
+            {% endif %}
+        </p>
+
+        <div class="card">
+            <form method="POST" action="/profile/save">
+                {% if mode == 'business' %}
+                <h2>🏢 Business Details</h2>
+                <div class="two-col">
+                    <div class="form-group">
+                        <label>Business Name *</label>
+                        <input type="text" name="business_name" value="{{ profile.business_name if profile else '' }}" required placeholder="e.g. ABC Consulting LLC">
+                    </div>
+                    <div class="form-group">
+                        <label>Business Type</label>
+                        <select name="business_type">
+                            <option value="">— Select —</option>
+                            <option value="sole_proprietor" {% if profile and profile.business_type == 'sole_proprietor' %}selected{% endif %}>Sole Proprietor</option>
+                            <option value="llc" {% if profile and profile.business_type == 'llc' %}selected{% endif %}>LLC</option>
+                            <option value="corporation" {% if profile and profile.business_type == 'corporation' %}selected{% endif %}>Corporation</option>
+                            <option value="partnership" {% if profile and profile.business_type == 'partnership' %}selected{% endif %}>Partnership</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="two-col">
+                    <div class="form-group">
+                        <label>Tax ID / EIN</label>
+                        <input type="text" name="tax_id" value="{{ profile.tax_id if profile else '' }}" placeholder="XX-XXXXXXX">
+                    </div>
+                    <div class="form-group">
+                        <label>Industry</label>
+                        <input type="text" name="industry" value="{{ profile.industry if profile else '' }}" placeholder="e.g. Software, Consulting, Retail">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Website</label>
+                    <input type="url" name="website" value="{{ profile.website if profile else '' }}" placeholder="https://example.com">
+                </div>
+                {% else %}
+                <h2>👤 Personal Details</h2>
+                <div class="two-col">
+                    <div class="form-group">
+                        <label>Full Name *</label>
+                        <input type="text" name="full_name" value="{{ profile.full_name if profile else '' }}" required placeholder="Your name">
+                    </div>
+                    <div class="form-group">
+                        <label>Occupation</label>
+                        <input type="text" name="occupation" value="{{ profile.occupation if profile else '' }}" placeholder="e.g. Software Engineer, Designer">
+                    </div>
+                </div>
+                {% endif %}
+
+                <hr>
+                <h2>📬 Contact Information</h2>
+                <div class="two-col">
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" name="email" value="{{ profile.email if profile else '' }}" placeholder="email@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label>Phone</label>
+                        <input type="tel" name="phone" value="{{ profile.phone if profile else '' }}" placeholder="+1 555-0123">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Address</label>
+                    <input type="text" name="address" value="{{ profile.address if profile else '' }}" placeholder="Street address">
+                </div>
+                <div class="two-col">
+                    <div class="form-group">
+                        <label>City</label>
+                        <input type="text" name="city" value="{{ profile.city if profile else '' }}" placeholder="City">
+                    </div>
+                    <div class="form-group">
+                        <label>State / Province</label>
+                        <input type="text" name="state" value="{{ profile.state if profile else '' }}" placeholder="State">
+                    </div>
+                </div>
+                <div class="two-col">
+                    <div class="form-group">
+                        <label>ZIP / Postal Code</label>
+                        <input type="text" name="zip_code" value="{{ profile.zip_code if profile else '' }}" placeholder="ZIP code">
+                    </div>
+                    <div class="form-group">
+                        <label>Country</label>
+                        <input type="text" name="country" value="{{ profile.country if profile else '' }}" placeholder="Country">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-block" style="margin-top:1rem">
+                    {% if profile %}💾 Save Changes{% else %}✅ Complete Setup{% endif %}
+                </button>
+            </form>
+        </div>
+    </main>
+</body>
+</html>

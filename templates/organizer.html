@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#161b22">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="TaxHelper">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <title>Tax Organizer</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script>
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+        if (window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) {
+            document.documentElement.classList.add('pwa-mode');
+        }
+    </script>
+</head>
+<body>
+    <nav class="nav">
+        <a href="/" class="logo">📊 TaxHelper</a>
+        <div class="nav-links">
+            <a href="/">Dashboard</a>
+            <a href="/accounts">📋 Accounts</a>
+            <a href="/journal">📓 Journal</a>
+            <a href="/reports">📊 Reports</a>
+            <a href="/budgets">🎯 Budgets</a>
+            <a href="/documents">📤 Documents</a>
+            <a href="/transactions">Transactions</a>
+            <a href="/calculator">Calculator</a>
+            <a href="/invoices">Invoices</a>
+            <a href="/organizer" class="active">Organizer</a>
+            <a href="/settings">⚙️</a>
+            {% if current_user %}
+            <span class="auth-link">{{ current_user.username }}</span>
+            <form method="POST" action="/logout" style="display:inline">
+                <button type="submit" class="auth-link" style="background:none;border:none;cursor:pointer">🚪</button>
+            </form>
+            {% endif %}
+        </div>
+        <div class="mode-badge">{{ mode|upper }}</div>
+    </nav>
+
+    <main class="container">
+        <h1>📋 {{ year }} Tax Organizer</h1>
+        <p class="muted" style="margin-bottom:1.5rem">
+            Track your tax prep progress — documents, deadlines, and what's still needed.
+        </p>
+
+        <div class="stats-grid small">
+            <div class="stat-card green"><span class="stat-label">Revenue</span><span class="stat-value">{{ currency_symbol }}{{ "%.2f"|format(total_revenue) }}</span></div>
+            <div class="stat-card red"><span class="stat-label">Expenses</span><span class="stat-value">{{ currency_symbol }}{{ "%.2f"|format(total_expenses) }}</span></div>
+            <div class="stat-card blue"><span class="stat-label">Documents</span><span class="stat-value">{{ doc_count }}</span></div>
+            <div class="stat-card purple"><span class="stat-label">Transactions</span><span class="stat-value">{{ txn_count }}</span></div>
+        </div>
+
+        <div class="two-col">
+            <div class="card">
+                <h2>✅ Document Checklist</h2>
+                <p class="muted" style="margin-bottom:0.75rem">Check off what you have ready</p>
+                {% for item in checklist %}
+                <div class="checklist-item {% if item.done %}check-done{% endif %}">
+                    <span class="check-icon">{% if item.done %}✅{% else %}⬜{% endif %}</span>
+                    <span>{{ item.item }}</span>
+                </div>
+                {% endfor %}
+                <hr>
+                <p class="muted" style="font-size:0.85rem">💡 Upload documents in the <a href="/documents" style="color:#58a6ff">Documents</a> tab to auto-check items.</p>
+            </div>
+
+            <div class="card">
+                <h2>📅 Deadlines</h2>
+                {% if deadlines %}
+                <table class="table">
+                    <thead>
+                        <tr><th>Title</th><th>Due</th><th>Status</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        {% for d in deadlines %}
+                        <tr class="{% if not d.completed and d.due_date < now.date() %}row-overdue{% endif %}">
+                            <td>{{ d.title }}</td>
+                            <td>{{ d.due_date.strftime('%b %d, %Y') }}</td>
+                            <td>
+                                <form method="POST" action="/organizer/deadline/toggle/{{ d.id }}">
+                                    <button type="submit" class="btn-sm {% if d.completed %}done{% else %}muted-btn{% endif %}">
+                                        {% if d.completed %}✅ Done{% else %}⬜ Mark Done{% endif %}
+                                    </button>
+                                </form>
+                            </td>
+                            <td>
+                                <form method="POST" action="/organizer/deadline/delete/{{ d.id }}" onsubmit="return confirm('Delete?')">
+                                    <button type="submit" class="btn-sm danger">✕</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p class="muted">No deadlines set.</p>
+                {% endif %}
+
+                <details style="margin-top:1rem">
+                    <summary style="cursor:pointer;font-weight:600;color:#58a6ff">+ Add Custom Deadline</summary>
+                    <form method="POST" action="/organizer/deadline/add" style="margin-top:0.5rem">
+                        <div class="form-group">
+                            <label>Title</label>
+                            <input type="text" name="title" required placeholder="e.g. State Tax Filing">
+                        </div>
+                        <div class="form-group">
+                            <label>Due Date</label>
+                            <input type="date" name="due_date" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Description</label>
+                            <textarea name="description" rows="2" placeholder="Additional details..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-block">➕ Add Deadline</button>
+                    </form>
+                </details>
+            </div>
+        </div>
+
+        {% if tax_record %}
+        <div class="card" style="margin-top:1rem">
+            <h3>💵 Tax Payment Summary</h3>
+            <div class="two-col">
+                <div class="result-row"><span>Estimated Tax</span><span>{{ currency_symbol }}{{ "%.2f"|format(tax_record.estimated_tax) }}</span></div>
+                <div class="result-row"><span>Paid So Far</span><span class="green">{{ currency_symbol }}{{ "%.2f"|format(tax_record.tax_paid) }}</span></div>
+                <div class="result-row tax-due"><span>Still Due</span><span>{{ currency_symbol }}{{ "%.2f"|format(tax_record.tax_due) }}</span></div>
+            </div>
+        </div>
+        {% endif %}
+    </main>
+</body>
+</html>

@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaxHelper — User Guide (Windows · Mac · Android · iPad)</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif;
+            background: #0f1117; color: #e1e4e8; line-height: 1.7;
+            padding: 2rem 1rem; max-width: 860px; margin: 0 auto;
+        }
+        h1 { color: #58a6ff; font-size: 1.8rem; margin-bottom: 0.3rem; }
+        .subtitle { color: #8b949e; font-size: 1rem; margin-bottom: 1.5rem; }
+        h2 { color: #f0f6fc; font-size: 1.3rem; margin: 2rem 0 0.5rem; padding-bottom: 0.3rem; border-bottom: 1px solid #30363d; display: flex; align-items: center; gap: 0.5rem; }
+        h3 { color: #e1e4e8; font-size: 1.05rem; margin: 1.25rem 0 0.5rem; display: flex; align-items: center; gap: 0.4rem; }
+        p, li { color: #8b949e; margin-bottom: 0.5rem; }
+        strong { color: #e1e4e8; }
+        code {
+            background: #1c2128; padding: 0.15rem 0.4rem; border-radius: 4px;
+            font-size: 0.88rem; color: #f0f6fc; word-break: break-all;
+        }
+        a { color: #58a6ff; }
+        .box {
+            background: #161b22; border: 1px solid #30363d; border-radius: 8px;
+            padding: 1.2rem; margin: 0.75rem 0;
+        }
+        .box.platform { border-left: 4px solid #58a6ff; }
+        .box.cloud   { border-left: 4px solid #bc8cff; }
+        .box.tip     { border-left: 4px solid #3fb950; }
+        .box.warn    { border-left: 4px solid #d29922; }
+        .box.ios     { border-left: 4px solid #8b949e; }
+        .box.android { border-left: 4px solid #3fb950; }
+        ul, ol { padding-left: 1.5rem; margin-bottom: 1rem; }
+        hr { border: none; border-top: 1px solid #30363d; margin: 2rem 0; }
+        .platform-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 1rem 0; }
+        .platform-card {
+            background: #161b22; border: 1px solid #30363d; border-radius: 8px;
+            padding: 1rem; text-align: center;
+        }
+        .platform-card .icon { font-size: 2rem; margin-bottom: 0.3rem; }
+        .platform-card .name { font-weight: 600; color: #f0f6fc; }
+        .platform-card .desc { font-size: 0.85rem; color: #8b949e; margin-top: 0.2rem; }
+        @media (max-width: 600px) { .platform-grid { grid-template-columns: 1fr; } }
+        pre {
+            background: #0d1117; padding: 0.75rem; border-radius: 6px;
+            margin: 0.5rem 0; font-size: 0.82rem; color: #8b949e;
+            overflow-x: auto; white-space: pre-wrap;
+        }
+        .step-num {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 22px; height: 22px; border-radius: 50%; background: #58a6ff22;
+            color: #58a6ff; font-size: 0.75rem; font-weight: 700; margin-right: 0.4rem;
+        }
+        .toc { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 1.2rem; margin: 1.5rem 0; }
+        .toc a { display: block; padding: 0.3rem 0; color: #8b949e; text-decoration: none; font-size: 0.9rem; }
+        .toc a:hover { color: #58a6ff; }
+    </style>
+</head>
+<body>
+
+<h1>📊 TaxHelper — User Guide</h1>
+<p class="subtitle">Full accounting software for Windows, Mac, Android, iPhone &amp; iPad</p>
+
+<div class="box tip">
+    <strong>⏱️ Quick Start (Cloud):</strong> Open your browser on any device, go to your TaxHelper URL, create an account, and go. No installation needed.
+</div>
+
+<!-- ─── TABLE OF CONTENTS ─────────────────────────────── -->
+<div class="toc">
+    <strong style="color:#f0f6fc">📑 Jump to:</strong>
+    <a href="#cloud">☁️ Cloud Access (Any Device, Any Network)</a>
+    <a href="#windows">🪟 Windows — Install &amp; Run</a>
+    <a href="#mac">🍎 Mac — Install &amp; Run</a>
+    <a href="#android">🤖 Android Phone / Tablet — Install &amp; Access</a>
+    <a href="#ios">📱 iPhone &amp; iPad — Install &amp; Access</a>
+    <a href="#firstuse">👋 First Time Setup</a>
+    <a href="#features">🧭 App Overview</a>
+    <a href="#tips">💡 Tips &amp; Troubleshooting</a>
+</div>
+
+<!-- ═════════════════════════════════════════════════════ -->
+<!--  CLOUD ACCESS (All Platforms)                        -->
+<!-- ═════════════════════════════════════════════════════ -->
+<h2 id="cloud">☁️ Option 1: Cloud Access (Recommended)</h2>
+<p>Works on <strong>every device</strong> — Windows, Mac, Android, iPhone, iPad. No installation. No Python. Just a browser.</p>
+
+<div class="box cloud">
+    <p><strong>How it works:</strong> TaxHelper is hosted on the internet (Render free tier). You get a public URL like <code>https://taxhelper.onrender.com</code>. Open it on any device, log in, and you're done.</p>
+</div>
+
+<h3>Setup (one time, done by your provider)</h3>
+<ol>
+    <li>Push the TaxHelper folder to a <strong>GitHub</strong> repository</li>
+    <li>Go to <strong>render.com</strong> → New Web Service → connect your repo</li>
+    <li>Render auto-detects <code>render.yaml</code> and deploys in ~2 minutes</li>
+    <li>You get a URL like <code>https://your-app.onrender.com</code></li>
+</ol>
+
+<h3>Use on any device</h3>
+<div class="platform-grid">
+    <div class="platform-card"><div class="icon">🪟</div><div class="name">Windows</div><div class="desc">Chrome, Edge, or Firefox</div></div>
+    <div class="platform-card"><div class="icon">🍎</div><div class="name">Mac</div><div class="desc">Safari, Chrome, or Firefox</div></div>
+    <div class="platform-card"><div class="icon">🤖</div><div class="name">Android</div><div class="desc">Chrome → Install PWA</div></div>
+    <div class="platform-card"><div class="icon">📱</div><div class="name">iPhone/iPad</div><div class="desc">Safari → Add to Home Screen</div></div>
+</div>
+
+<!-- ═════════════════════════════════════════════════════ -->
+<!--  WINDOWS LOCAL                                       -->
+<!-- ═════════════════════════════════════════════════════ -->
+<h2 id="windows">🪟 Option 2: Windows — Local Install</h2>
+<p>Run TaxHelper directly on your Windows PC. Other devices on your Wi-Fi can connect too.</p>
+
+<h3>Step 1: Install Python</h3>
+<ol>
+    <li>Go to <strong><a href="https://www.python.org/downloads/">python.org/downloads</a></strong></li>
+    <li>Click the yellow <strong>Download Python</strong> button</li>
+    <li>Run the installer</li>
+    <li><strong>☑ IMPORTANT:</strong> Check <em>"Add Python to PATH"</em> at the bottom</li>
+    <li>Click <strong>Install</strong></li>
+</ol>
+
+<h3>Step 2: Launch TaxHelper</h3>
+<div class="box platform">
+    <p><span class="step-num">1</span> Open the <strong>TaxHelper</strong> folder</p>
+    <p><span class="step-num">2</span> Double-click <code>TaxHelper.bat</code></p>
+    <p><span class="step-num">3</span> A black terminal window opens — <strong>your browser launches automatically</strong></p>
+</div>
+
+<h3>What you'll see</h3>
+<div class="box">
+<pre>╔══════════════════════════════════════════════╗
+║       📊 TAXHELPER — Accounting App         ║
+╠══════════════════════════════════════════════╣
+║  🌐 Local:    http://localhost:8010          ║
+║  🌐 Network:  http://192.168.1.42:8010       ║
+║                                              ║
+║  📱 Other devices: open Safari/Chrome        ║
+║     and go to the Network address above      ║
+╚══════════════════════════════════════════════╝</pre>
+    <p class="small" style="font-size:0.85rem;color:#6e7681">Keep this window open while using TaxHelper. Close it to stop the app.</p>
+</div>
+
+<!-- ═════════════════════════════════════════════════════ -->
+<!--  MAC LOCAL                                           -->
+<!-- ═════════════════════════════════════════════════════ -->
+<h2 id="mac">🍎 Option 3: Mac — Local Install</h2>
+
+<h3>Step 1: Install Python (if not already installed)</h3>
+<ol>
+    <li>Open <strong>Terminal</strong> (from Applications → Utilities)</li>
+    <li>Type <code>python3 --version</code> and press Enter</li>
+    <li>If you see a version number (e.g. Python 3.11), Python is already installed — skip to Step 2</li>
+    <li>If not, install Python from <strong><a href="https://www.python.org/downloads/">python.org/downloads</a></strong></li>
+</ol>
+
+<h3>Step 2: Launch TaxHelper</h3>
+<div class="box platform">
+    <p><span class="step-num">1</span> Open <strong>Terminal</strong></p>
+    <p><span class="step-num">2</span> Type <code>cd </code> (with a space), then drag the <strong>TaxHelper</strong> folder into the Terminal window and press Enter</p>
+    <p><span class="step-num">3</span> Type <code>python3 main.py</code> and press Enter</p>
+    <p><span class="step-num">4</span> Your browser opens automatically</p>
+</div>
+
+<div class="box tip">
+    <strong>💡 One-click launcher (optional):</strong> Create a file called <code>TaxHelper.command</code> with this content, then double-click it anytime:
+    <pre>cd /path/to/tax-helper
+python3 main.py</pre>
+    <p class="small">Make it executable: in Terminal, run <code>chmod +x TaxHelper.command</code></p>
+</div>
+
+<h3>Connecting from other devices to your Mac</h3>
+<p>Use the <strong>Network</strong> address shown in the startup screen (e.g. <code>http://192.168.1.42:8010</code>). Open that URL in Safari/Chrome on your iPad, iPhone, or Android device.</p>
+
+<!-- ═════════════════════════════════════════════════════ -->
+<!--  ANDROID                                             -->
+<!-- ═════════════════════════════════════════════════════ -->
+<h2 id="android">🤖 Android Phone &amp; Tablet</h2>
+
+<p>Android devices <strong>cannot run Python</strong> directly. You need either:</p>
+<ul>
+    <li><strong>Option A (Cloud):</strong> Deploy to Render (see <a href="#cloud">☁️ Cloud Access</a>) — works from anywhere</li>
+    <li><strong>Option B (Local Network):</strong> Connect to a Windows PC or Mac running TaxHelper on the same Wi-Fi</li>
+</ul>
+
+<h3>Option A: Cloud (Recommended for Android)</h3>
+<div class="box cloud">
+    <p>Open <strong>Chrome</strong> on your Android device, go to your TaxHelper cloud URL (e.g. <code>https://taxhelper.onrender.com</code>), log in, and use it immediately.</p>
+</div>
+
+<h3>Option B: Connect to Your PC / Mac on Wi-Fi</h3>
+<div class="box android">
+    <ol>
+        <li>Make sure TaxHelper is <strong>running</strong> on your Windows PC or Mac</li>
+        <li>Note the <strong>Network</strong> address from the startup screen (e.g. <code>http://192.168.1.42:8010</code>)</li>
+        <li>On your Android phone/tablet, open <strong>Chrome</strong></li>
+        <li>Type that address into the address bar</li>
+        <li>TaxHelper loads — it works just like the desktop version!</li>
+    </ol>
+</div>
+
+<h3>Install as an App (PWA)</h3>
+<div class="box platform">
+    <p>You can install TaxHelper on your Android home screen — it opens full-screen like a real app:</p>
+    <ol>
+        <li>In <strong>Chrome</strong>, tap the three-dot menu (⋮)</li>
+        <li>Tap <strong>Add to Home screen</strong> (or <strong>Install app</strong>)</li>
+        <li>Name it "TaxHelper" and tap <strong>Add</strong></li>
+        <li>An icon appears on your home screen — tap it to launch</li>
+    </ol>
+</div>
+
+<!-- ═════════════════════════════════════════════════════ -->
+<!--  IPHONE / IPAD                                       -->
+<!-- ═════════════════════════════════════════════════════ -->
+<h2 id="ios">📱 iPhone &amp; iPad</h2>
+
+<p>Like Android, iOS devices need either the cloud version or a computer on the same Wi-Fi.</p>
+
+<h3>Option A: Cloud (Recommended)</h3>
+<div class="box cloud">
+    <p>Open <strong>Safari</strong>, go to your TaxHelper cloud URL (e.g. <code>https://taxhelper.onrender.com</code>), log in, and use it.</p>
+</div>
+
+<h3>Option B: Connect to Your PC / Mac on Wi-Fi</h3>
+<div class="box ios">
+    <ol>
+        <li>Make sure TaxHelper is <strong>running</strong> on your computer</li>
+        <li>Note the <strong>Network</strong> address (e.g. <code>http://192.168.1.42:8010</code>)</li>
+        <li>On your iPhone/iPad, open <strong>Safari</strong></li>
+        <li>Type that address into the address bar</li>
+    </ol>
+</div>
+
+<h3>Install as an App (PWA)</h3>
+<div class="box platform">
+    <ol>
+        <li>In <strong>Safari</strong>, tap the <strong>Share</strong> button (square with arrow)</li>
+        <li>Scroll down and tap <strong>Add to Home Screen</strong></li>
+        <li>Tap <strong>Add</strong> in the top right</li>
+        <li>An icon appears on your home screen — tap it to open TaxHelper full-screen, no browser chrome</li>
+    </ol>
+</div>
+
+<!-- ═════════════════════════════════════════════════════ -->
+<!--  FIRST USE                                           -->
+<!-- ═════════════════════════════════════════════════════ -->
+<h2 id="firstuse">👋 First Time Setup</h2>
+
+<h3>1. Create Your Account</h3>
+<p>On first visit, you'll see a <strong>Register</strong> screen. Enter:</p>
+<ul>
+    <li><strong>Username</strong> — choose something you'll remember</li>
+    <li><strong>Email</strong> (optional)</li>
+    <li><strong>Password</strong> — at least 6 characters</li>
+</ul>
+<p>The first person to register becomes the admin. After registering, you're logged in automatically.</p>
+
+<h3>2. Set Up Your Profile</h3>
+<p>You'll be taken to the Profile page. Fill in:</p>
+<ul>
+    <li><strong>Business mode:</strong> Business Name (required), Business Type, Tax ID, Industry, Website</li>
+    <li><strong>Personal mode:</strong> Full Name, Occupation</li>
+    <li><strong>Both:</strong> Email, Phone, Address, City, State, ZIP, Country</li>
+</ul>
+
+<h3>3. Choose Your Currency</h3>
+<p>Go to <strong>Settings ⚙️</strong> → <strong>Currency</strong>. Pick from 13 currencies: USD ($), EUR (€), GBP (£), ZAR (R), JPY (¥), and more.</p>
+
+<h3>4. Upload Your Data</h3>
+<p>Go to <strong>Documents 📤</strong> → upload your bank statement CSV files. They're parsed and categorized automatically — every transaction sorted into the right account.</p>
+
+<h3>5. Switch Between Business &amp; Personal</h3>
+<p>Go to <strong>Settings ⚙️</strong> → <strong>Mode</strong>. Each mode has its own chart of accounts:</p>
+<ul>
+    <li><strong>💼 Business:</strong> Income, COGS, operating expenses, assets/liabilities, invoices, tax</li>
+    <li><strong>🏠 Personal:</strong> Salary, housing, groceries, net worth tracking, savings goals</li>
+</ul>
+
+<!-- ═════════════════════════════════════════════════════ -->
+<!--  APP OVERVIEW                                        -->
+<!-- ═════════════════════════════════════════════════════ -->
+<h2 id="features">🧭 App Overview</h2>
+
+<div class="box">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;font-size:0.9rem">
+        <div><strong>📋 Accounts</strong><br><span class="small">Chart of Accounts — 30+ accounts pre-seeded</span></div>
+        <div><strong>📓 Journal</strong><br><span class="small">Double-entry ledger — every transaction balances</span></div>
+        <div><strong>📊 Reports</strong><br><span class="small">P&amp;L, Balance Sheet, Cash Flow</span></div>
+        <div><strong>🎯 Budgets</strong><br><span class="small">Set limits per category, track vs actual</span></div>
+        <div><strong>📤 Documents</strong><br><span class="small">Upload CSV bank statements — auto-parsed</span></div>
+        <div><strong>💳 Transactions</strong><br><span class="small">Review, re-categorize, mark deductibles</span></div>
+        <div><strong>🧮 Calculator</strong><br><span class="small">Tax estimation (Individual, LLC, Sole Prop)</span></div>
+        <div><strong>📄 Invoices</strong><br><span class="small">Create invoices with line items &amp; tax</span></div>
+        <div><strong>📋 Organizer</strong><br><span class="small">Deadlines, document checklist, tax prep</span></div>
+        <div><strong>⚙️ Settings</strong><br><span class="small">Profile, Mode, Currency, Logout</span></div>
+    </div>
+</div>
+
+<!-- ═════════════════════════════════════════════════════ -->
+<!--  TIPS & TROUBLESHOOTING                              -->
+<!-- ═════════════════════════════════════════════════════ -->
+<h2 id="tips">💡 Tips &amp; Troubleshooting</h2>
+
+<div class="box tip">
+    <p><strong>💻 The app won't start on Windows?</strong> Make sure Python is installed with <em>"Add to PATH"</em> checked. Double-click <code>TaxHelper.bat</code> and watch the terminal for error messages.</p>
+</div>
+
+<div class="box tip">
+    <p><strong>🍎 The app won't start on Mac?</strong> Open Terminal, navigate to the TaxHelper folder, and run <code>python3 main.py</code>. If you get a permission error, run <code>pip3 install -r requirements.txt</code> first.</p>
+</div>
+
+<div class="box tip">
+    <p><strong>📱 Can't connect from phone/tablet?</strong> Make sure both devices are on the same Wi-Fi. Check that TaxHelper is running on your computer (the terminal window should be open). If using Windows, your firewall may ask for permission — click <strong>Allow</strong>.</p>
+</div>
+
+<div class="box tip">
+    <p><strong>☁️ Cloud URL not loading?</strong> Render's free tier spins down after 15 minutes of inactivity. The first request takes ~30 seconds to wake up. Just wait and refresh.</p>
+</div>
+
+<div class="box tip">
+    <p><strong>🔒 Forgot your password?</strong> Passwords are hashed and can't be recovered. An admin can reset it via the <code>manage_users.py</code> script, or delete the <code>tax_helper.db</code> file to factory reset (loses all data).</p>
+</div>
+
+<div class="box tip">
+    <p><strong>💾 Data safety?</strong> All data is stored in <code>tax_helper.db</code> (SQLite). To back up, just copy that file. For cloud deployments, Render automatically persists data to disk.</p>
+</div>
+
+<div class="box tip">
+    <p><strong>🌐 Need to share with your team?</strong> Deploy to Render (see <a href="#cloud">☁️ Cloud Access</a>). Every team member registers their own account and has their own data. The first user is the admin.</p>
+</div>
+
+<!-- ═════════════════════════════════════════════════════ -->
+<!--  SHUTDOWN                                            -->
+<!-- ═════════════════════════════════════════════════════ -->
+<h2>🛑 Stopping TaxHelper</h2>
+<ul>
+    <li><strong>🪟 Windows (local):</strong> Close the terminal window, or press <code>Ctrl+C</code></li>
+    <li><strong>🍎 Mac (local):</strong> In Terminal, press <code>Ctrl+C</code></li>
+    <li><strong>☁️ Cloud:</strong> Nothing to stop — Render manages it. It auto-sleeps after inactivity.</li>
+    <li><strong>📱 All mobile devices:</strong> Just close Safari/Chrome. The app keeps running on your computer or in the cloud.</li>
+</ul>
+
+<hr>
+
+<p style="text-align:center; color:#6e7681; font-size:0.85rem">
+    TaxHelper v2.0 — Full Accounting System · Windows · Mac · Android · iPhone · iPad
+</p>
+
+</body>
+</html>

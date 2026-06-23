@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#161b22">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="TaxHelper">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <title>{% if entry %}Edit{% else %}New{% endif %} Journal Entry</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script>
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+        if (window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) {
+            document.documentElement.classList.add('pwa-mode');
+        }
+    </script>
+</head>
+<body>
+    <nav class="nav">
+        <a href="/" class="logo">📊 TaxHelper</a>
+        <div class="nav-links">
+            <a href="/">Dashboard</a>
+            <a href="/accounts">📋 Accounts</a>
+            <a href="/journal">📓 Journal</a>
+            <a href="/reports">📊 Reports</a>
+            <a href="/budgets">🎯 Budgets</a>
+            <a href="/documents">📤 Documents</a>
+            <a href="/transactions">Transactions</a>
+            <a href="/calculator">Calculator</a>
+            <a href="/invoices">Invoices</a>
+            <a href="/organizer">Organizer</a>
+            <a href="/settings">⚙️</a>
+            {% if current_user %}
+            <span class="auth-link">{{ current_user.username }}</span>
+            <form method="POST" action="/logout" style="display:inline">
+                <button type="submit" class="auth-link" style="background:none;border:none;cursor:pointer">🚪</button>
+            </form>
+            {% endif %}
+        </div>
+        <div class="mode-badge">{{ mode|upper }}</div>
+    </nav>
+
+    <main class="container">
+        <h1>{% if entry %}✏️ Edit Entry{% else %}📓 New Journal Entry{% endif %}</h1>
+
+        <div class="card">
+            <form method="POST" action="/journal/save">
+                {% if entry %}<input type="hidden" name="entry_id" value="{{ entry.id }}">
+                {% else %}<input type="hidden" name="entry_id" value="0">{% endif %}
+
+                <div class="two-col">
+                    <div class="form-group">
+                        <label>Date</label>
+                        <input type="date" name="date_str" value="{{ entry.date.isoformat() if entry else today }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Type</label>
+                        <select name="entry_type">
+                            <option value="adjustment">Adjustment</option>
+                            <option value="invoice">Invoice</option>
+                            <option value="payment">Payment</option>
+                            <option value="receipt">Receipt</option>
+                            <option value="transfer">Transfer</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <input type="text" name="description" value="{{ entry.description if entry else '' }}" required placeholder="Brief description of this entry">
+                </div>
+                <div class="form-group">
+                    <label>Reference (optional)</label>
+                    <input type="text" name="reference" value="{{ entry.reference if entry else '' }}" placeholder="Invoice #, receipt #, etc.">
+                </div>
+                <hr>
+
+                <h3>Journal Lines (Debits = Credits)</h3>
+                <div id="lines-container">
+                    <div class="journal-line header-row">
+                        <span style="flex:2">Account</span>
+                        <span style="flex:2">Description</span>
+                        <span style="flex:1;text-align:right">Debit</span>
+                        <span style="flex:1;text-align:right">Credit</span>
+                        <span style="width:30px"></span>
+                    </div>
+                </div>
+                <button type="button" class="btn" onclick="addLine()" style="margin:0.5rem 0">+ Add Line</button>
+
+                <div class="two-col" style="margin-top:0.5rem">
+                    <div class="result-row"><span>Total Debits</span><span id="total-debits" class="green">$0.00</span></div>
+                    <div class="result-row"><span>Total Credits</span><span id="total-credits" class="red">$0.00</span></div>
+                    <div class="result-row total"><span>Difference</span><span id="balance-diff" style="color:#3fb950">$0.00 ✓</span></div>
+                </div>
+
+                <button type="submit" class="btn btn-block" style="margin-top:1rem">💾 Save Entry</button>
+            </form>
+        </div>
+    </main>
+
+    <script>
+        let lineIdx = 0;
+        const accounts = {{ accounts_json|tojson }};
+
+        function addLine(acctCode='', desc='', debit=0, credit=0) {
+            const idx = lineIdx++;
+            const container = document.getElementById('lines-container');
+            const div = document.createElement('div');
+            div.className = 'journal-line';
+            div.id = 'line-' + idx;
+
+            let opts = '<option value="">-- Select --</option>';
+            accounts.forEach(a => {
+                const sel = a.code === acctCode ? 'selected' : '';
+                opts += `<option value="${a.code}" ${sel}>${a.code} ${a.name}</option>`;
+            });
+
+            div.innerHTML = `
+                <select name="line_acct_${idx}" style="flex:2" required>${opts}</select>
+                <input type="text" name="line_desc_${idx}" placeholder="Line description" value="${desc}" style="flex:2">
+                <input type="number" name="line_debit_${idx}" value="${debit}" step="0.01" min="0" style="flex:1;text-align:right" oninput="updateTotals()">
+                <input type="number" name="line_credit_${idx}" value="${credit}" step="0.01" min="0" style="flex:1;text-align:right" oninput="updateTotals()">
+                <button type="button" onclick="removeLine(${idx})" class="btn-sm danger" style="width:30px">✕</button>
+            `;
+            container.appendChild(div);
+            updateTotals();
+        }
+
+        function removeLine(idx) {
+            const el = document.getElementById('line-' + idx);
+            if (el) el.remove();
+            updateTotals();
+        }
+
+        function updateTotals() {
+            let totalDb = 0, totalCr = 0;
+            document.querySelectorAll('.journal-line:not(.header-row)').forEach(row => {
+                const idx = row.id.split('-')[1];
+                totalDb += parseFloat(document.querySelector(`[name="line_debit_${idx}"]`)?.value) || 0;
+                totalCr += parseFloat(document.querySelector(`[name="line_credit_${idx}"]`)?.value) || 0;
+            });
+            document.getElementById('total-debits').textContent = '$' + totalDb.toFixed(2);
+            document.getElementById('total-credits').textContent = '$' + totalCr.toFixed(2);
+            const diff = totalDb - totalCr;
+            const el = document.getElementById('balance-diff');
+            el.textContent = '$' + Math.abs(diff).toFixed(2) + (diff === 0 ? ' ✓' : ' ✗');
+            el.style.color = diff === 0 ? '#3fb950' : '#f85149';
+        }
+
+        // Collect lines into JSON on submit
+        document.querySelector('form').addEventListener('submit', function(e) {
+            const lines = [];
+            document.querySelectorAll('.journal-line:not(.header-row)').forEach(row => {
+                const idx = row.id.split('-')[1];
+                const acct = document.querySelector(`[name="line_acct_${idx}"]`)?.value;
+                const desc = document.querySelector(`[name="line_desc_${idx}"]`)?.value;
+                const debit = parseFloat(document.querySelector(`[name="line_debit_${idx}"]`)?.value) || 0;
+                const credit = parseFloat(document.querySelector(`[name="line_credit_${idx}"]`)?.value) || 0;
+                if (acct && (debit > 0 || credit > 0)) {
+                    lines.push({account: acct, description: desc, debit, credit});
+                }
+            });
+            const input = document.createElement('input');
+            input.type = 'hidden'; input.name = 'lines_json'; input.value = JSON.stringify(lines);
+            this.appendChild(input);
+        });
+
+        // Start with 2 empty lines
+        addLine('', '', 0, 0);
+        addLine('', '', 0, 0);
+    </script>
+</body>
+</html>

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#161b22">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="TaxHelper">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <title>Transactions — Tax Helper</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script>
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+        if (window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) {
+            document.documentElement.classList.add('pwa-mode');
+        }
+    </script>
+</head>
+<body>
+    <nav class="nav">
+        <a href="/" class="logo">📊 TaxHelper</a>
+        <div class="nav-links">
+            <a href="/">Dashboard</a>
+            <a href="/accounts">📋 Accounts</a>
+            <a href="/journal">📓 Journal</a>
+            <a href="/reports">📊 Reports</a>
+            <a href="/budgets">🎯 Budgets</a>
+            <a href="/documents">📤 Documents</a>
+            <a href="/transactions" class="active">Transactions</a>
+            <a href="/calculator">Calculator</a>
+            <a href="/invoices">Invoices</a>
+            <a href="/organizer">Organizer</a>
+            <a href="/settings">⚙️</a>
+            {% if current_user %}
+            <span class="auth-link">{{ current_user.username }}</span>
+            <form method="POST" action="/logout" style="display:inline">
+                <button type="submit" class="auth-link" style="background:none;border:none;cursor:pointer">🚪</button>
+            </form>
+            {% endif %}
+        </div>
+        <div class="mode-badge">{{ mode|upper }}</div>
+    </nav>
+
+    <main class="container">
+        <h1>💳 Transactions</h1>
+        <p class="muted" style="margin-bottom:1rem">
+            Transactions parsed from your uploaded bank statements. Review categories, mark deductibles, and apply to your tax records.
+        </p>
+
+        {% if transactions %}
+        <div class="stats-grid small" style="margin-bottom:1rem">
+            <div class="stat-card green"><span class="stat-label">Income</span><span class="stat-value">{{ currency_symbol }}{{ "%.2f"|format(total_income) }}</span></div>
+            <div class="stat-card red"><span class="stat-label">Expenses</span><span class="stat-value">{{ currency_symbol }}{{ "%.2f"|format(total_expenses) }}</span></div>
+            <div class="stat-card blue"><span class="stat-label">Transactions</span><span class="stat-value">{{ transactions|length }}</span></div>
+        </div>
+
+        <div class="toolbar">
+            <form method="GET" action="/transactions" class="toolbar-form">
+                <input type="text" name="q" placeholder="🔍 Search description..." value="{{ search_query }}" style="flex:2">
+                <select name="category" style="flex:1">
+                    <option value="all">All Categories</option>
+                    {% for c in categories %}
+                    <option value="{{ c }}" {% if active_category == c %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="btn">Filter</button>
+                <a href="/transactions" class="btn">Clear</a>
+            </form>
+        </div>
+
+        <div class="card">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th><input type="checkbox" id="select-all"></th>
+                        <th>Date</th>
+                        <th>Description</th>
+                        <th>Payee</th>
+                        <th>Category</th>
+                        <th>Amount</th>
+                        <th>Deductible</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in transactions %}
+                    <tr class="{% if t.amount < 0 %}txn-expense{% else %}txn-income{% endif %}">
+                        <td><input type="checkbox" class="txn-check" value="{{ t.id }}"></td>
+                        <td>{{ t.date.strftime('%b %d') }}</td>
+                        <td title="{{ t.description }}">{{ t.description[:50] }}{% if t.description|length > 50 %}…{% endif %}</td>
+                        <td><small>{{ t.payee[:25] if t.payee else '—' }}</small></td>
+                        <td>
+                            <form method="POST" action="/transactions/categorize/{{ t.id }}" class="inline-form">
+                                <select name="category" onchange="this.form.submit()">
+                                    {% for c in ['Income','Office Supplies','Software & Subscriptions','Travel','Meals & Entertainment','Rent & Utilities','Equipment','Marketing & Ads','Professional Services','Insurance','Vehicle','Home Office','Education','Bank Fees','Transfers','Uncategorized'] %}
+                                    <option value="{{ c }}" {% if t.category == c %}selected{% endif %}>{{ c }}</option>
+                                    {% endfor %}
+                                </select>
+                                <label style="font-size:0.75rem; margin-left:0.3rem">
+                                    <input type="checkbox" name="is_deductible" {% if t.is_deductible %}checked{% endif %} onchange="this.form.submit()">
+                                    Ded
+                                </label>
+                            </form>
+                        </td>
+                        <td class="{% if t.amount > 0 %}green{% else %}red{% endif %}">
+                            <strong>{{ "+" if t.amount > 0 else "" }}{{ currency_symbol }}{{ "%.2f"|format(t.amount) }}</strong>
+                        </td>
+                        <td>{% if t.is_deductible %}✅{% else %}—{% endif %}</td>
+                        <td>
+                            <form method="POST" action="/transactions/apply-to-expenses/{{ t.id }}" style="display:inline">
+                                <button type="submit" class="btn-sm" title="Add to expense records">📋</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="card" style="text-align:center; padding:3rem">
+            <p style="font-size:1.2rem; color:#8b949e">No transactions found</p>
+            <p class="muted">Upload a CSV bank statement in <a href="/documents" style="color:#58a6ff">Documents</a> to see your transactions here.</p>
+        </div>
+        {% endif %}
+    </main>
+
+    <script>
+        document.getElementById('select-all')?.addEventListener('change', function() {
+            document.querySelectorAll('.txn-check').forEach(cb => cb.checked = this.checked);
+        });
+    </script>
+</body>
+</html>

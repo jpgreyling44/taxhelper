@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#161b22">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="TaxHelper">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <title>Tax Calculator</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script>
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+        if (window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) {
+            document.documentElement.classList.add('pwa-mode');
+        }
+    </script>
+</head>
+<body>
+    <nav class="nav">
+        <a href="/" class="logo">📊 TaxHelper</a>
+        <div class="nav-links">
+            <a href="/">Dashboard</a>
+            <a href="/accounts">📋 Accounts</a>
+            <a href="/journal">📓 Journal</a>
+            <a href="/reports">📊 Reports</a>
+            <a href="/budgets">🎯 Budgets</a>
+            <a href="/documents">📤 Documents</a>
+            <a href="/transactions">Transactions</a>
+            <a href="/calculator">Calculator</a>
+            <a href="/invoices">Invoices</a>
+            <a href="/organizer">Organizer</a>
+            <a href="/settings">⚙️</a>
+            {% if current_user %}
+            <span class="auth-link">{{ current_user.username }}</span>
+            <form method="POST" action="/logout" style="display:inline">
+                <button type="submit" class="auth-link" style="background:none;border:none;cursor:pointer">🚪</button>
+            </form>
+            {% endif %}
+        </div>
+        <div class="mode-badge">{{ mode|upper }}</div>
+    </nav>
+
+    <main class="container">
+        <h1>🧮 Tax Calculator</h1>
+        <p class="muted" style="margin-bottom:1.5rem">
+            Estimate your tax liability. We pull in your uploaded data — adjust as needed.
+        </p>
+
+        {% if auto_revenue > 0 or auto_expenses > 0 %}
+        <div class="card" style="background:#1c2128; border-color:#58a6ff44">
+            <h3>📊 Auto-Filled from Your Data</h3>
+            <div class="result-row"><span>Revenue from statements/invoices</span><span class="green">{{ currency_symbol }}{{ "%.2f"|format(auto_revenue) }}</span></div>
+            <div class="result-row"><span>Expenses from statements/entries</span><span class="red">{{ currency_symbol }}{{ "%.2f"|format(auto_expenses) }}</span></div>
+            <div class="result-row total"><span>Net</span><span>{{ currency_symbol }}{{ "%.2f"|format(auto_revenue - auto_expenses) }}</span></div>
+        </div>
+        {% endif %}
+
+        <div class="two-col">
+            <div class="card">
+                <h2>Estimate Your Tax</h2>
+                <form method="POST" action="/calculator/estimate">
+                    <div class="form-group">
+                        <label>Business Type</label>
+                        <select name="business_type">
+                            <option value="individual">Individual / Freelancer (~30%)</option>
+                            <option value="sole_proprietor">Sole Proprietor (15.3% SE tax)</option>
+                            <option value="llc">LLC / Corporation (21%)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Total Revenue ($)</label>
+                        <input type="number" name="revenue" step="0.01" min="0" required placeholder="e.g. 50000" value="{{ auto_revenue if auto_revenue > 0 else '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label>Total Deductible Expenses ($)</label>
+                        <input type="number" name="expenses" step="0.01" min="0" placeholder="e.g. 12000" value="{{ auto_expenses if auto_expenses > 0 else '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label>Tax Already Paid This Year ($)</label>
+                        <input type="number" name="tax_paid" step="0.01" min="0" placeholder="0.00" value="0">
+                    </div>
+                    <button type="submit" class="btn btn-block">🧮 Calculate</button>
+                </form>
+            </div>
+
+            <div>
+                {% if result %}
+                <div class="card result-card">
+                    <h2>📊 Results</h2>
+                    <div class="result-row"><span>Revenue</span><span class="green">{{ currency_symbol }}{{ "%.2f"|format(result.revenue) }}</span></div>
+                    <div class="result-row"><span>Expenses</span><span class="red">-{{ currency_symbol }}{{ "%.2f"|format(result.expenses) }}</span></div>
+                    <div class="result-row total"><span>Taxable Income</span><span>{{ currency_symbol }}{{ "%.2f"|format(result.taxable) }}</span></div>
+                    <div class="result-row"><span>Tax Rate</span><span>{{ "%.1f"|format(result.rate) }}%</span></div>
+                    <div class="result-row tax-due"><span>Estimated Tax</span><span>{{ currency_symbol }}{{ "%.2f"|format(result.estimated) }}</span></div>
+                </div>
+
+                <form method="POST" action="/calculator/save" class="card" style="margin-top:1rem">
+                    <h3>💾 Save to Tax Record</h3>
+                    <input type="hidden" name="year" value="{{ year }}">
+                    <div class="form-group">
+                        <label>Revenue</label>
+                        <input type="number" name="total_revenue" value="{{ result.revenue }}" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label>Expenses</label>
+                        <input type="number" name="total_expenses" value="{{ result.expenses }}" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label>Taxable Income</label>
+                        <input type="number" name="taxable_income" value="{{ result.taxable }}" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label>Estimated Tax</label>
+                        <input type="number" name="estimated_tax" value="{{ result.estimated }}" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label>Tax Already Paid</label>
+                        <input type="number" name="tax_paid" value="0" step="0.01" min="0">
+                    </div>
+                    <button type="submit" class="btn btn-block">💾 Save Record</button>
+                </form>
+                {% endif %}
+
+                {% if tax_record %}
+                <div class="card" style="margin-top:1rem">
+                    <h3>📋 {{ year }} Tax Record</h3>
+                    <div class="result-row"><span>Revenue</span><span>{{ currency_symbol }}{{ "%.2f"|format(tax_record.total_revenue) }}</span></div>
+                    <div class="result-row"><span>Expenses</span><span>{{ currency_symbol }}{{ "%.2f"|format(tax_record.total_expenses) }}</span></div>
+                    <div class="result-row total"><span>Taxable Income</span><span>{{ currency_symbol }}{{ "%.2f"|format(tax_record.taxable_income) }}</span></div>
+                    <div class="result-row"><span>Estimated Tax</span><span>{{ currency_symbol }}{{ "%.2f"|format(tax_record.estimated_tax) }}</span></div>
+                    <div class="result-row"><span>Paid</span><span class="green">{{ currency_symbol }}{{ "%.2f"|format(tax_record.tax_paid) }}</span></div>
+                    <div class="result-row tax-due"><span>Still Due</span><span>{{ currency_symbol }}{{ "%.2f"|format(tax_record.tax_due) }}</span></div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card" style="margin-top:1rem; background:#1c2128">
+            <h3>ℹ️ Understanding Your Tax</h3>
+            <ul style="color:#8b949e; font-size:0.9rem; line-height:1.8; padding-left:1.2rem">
+                <li><strong>Taxable Income</strong> = Total Revenue − Deductible Expenses</li>
+                <li><strong>Individual/Freelancer:</strong> ~30% effective rate (income tax + self-employment)</li>
+                <li><strong>Sole Proprietor:</strong> 15.3% self-employment tax (Social Security + Medicare)</li>
+                <li><strong>LLC/Corp:</strong> 21% flat corporate rate</li>
+                <li>Upload bank statements to auto-fill revenue and expenses from real transactions</li>
+            </ul>
+        </div>
+    </main>
+</body>
+</html>

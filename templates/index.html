@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#161b22">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="TaxHelper">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <title>Dashboard — TaxHelper</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script>
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+        if (window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) {
+            document.documentElement.classList.add('pwa-mode');
+        }
+    </script>
+</head>
+<body>
+    <nav class="nav">
+        <a href="/" class="logo">📊 TaxHelper</a>
+        <div class="nav-links">
+            <a href="/" class="active">Dashboard</a>
+            <a href="/accounts">📋 Accounts</a>
+            <a href="/journal">📓 Journal</a>
+            <a href="/reports">📊 Reports</a>
+            <a href="/budgets">🎯 Budgets</a>
+            <a href="/documents">📤 Documents</a>
+            <a href="/transactions">Transactions</a>
+            <a href="/calculator">Calculator</a>
+            <a href="/invoices">Invoices</a>
+            <a href="/organizer">Organizer</a>
+            <a href="/settings">⚙️</a>
+            {% if current_user %}
+            <span class="auth-link">{{ current_user.username }}</span>
+            <form method="POST" action="/logout" style="display:inline">
+                <button type="submit" class="auth-link" style="background:none;border:none;cursor:pointer">🚪</button>
+            </form>
+            {% endif %}
+        </div>
+        <div class="mode-badge">{{ mode|upper }}</div>
+    </nav>
+
+    <main class="container">
+        {% if profile and profile_name %}
+        <div class="profile-header">
+            <span class="profile-avatar">{{ profile_name[:2]|upper }}</span>
+            <div>
+                <strong>{{ profile_name }}</strong>
+                {% if profile.email %}<span class="muted" style="margin-left:0.5rem">{{ profile.email }}</span>{% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if profile_incomplete %}
+        <div class="welcome-banner">
+            <div class="welcome-content">
+                <h2>👋 Welcome to TaxHelper!</h2>
+                <p>Set up your {{ mode }} profile to get started — it only takes a minute.</p>
+                <div style="display:flex; gap:0.75rem; margin-top:0.75rem">
+                    <a href="/profile" class="btn">👤 Set Up {{ mode|capitalize }} Profile</a>
+                    <a href="/documents" class="btn">📤 Upload Documents</a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <h1>{{ mode|capitalize }} Dashboard — {{ year }}</h1>
+
+        <div class="stats-grid">
+            <div class="stat-card green">
+                <span class="stat-label">Income</span>
+                <span class="stat-value">{{ currency_symbol }}{{ "%.2f"|format(total_income) }}</span>
+                <small class="muted">Year to date</small>
+            </div>
+            <div class="stat-card red">
+                <span class="stat-label">Expenses</span>
+                <span class="stat-value">{{ currency_symbol }}{{ "%.2f"|format(total_expenses) }}</span>
+                <small class="muted">Year to date</small>
+            </div>
+            <div class="stat-card blue">
+                <span class="stat-label">Net {{ "Profit" if mode == 'business' else 'Savings' }}</span>
+                <span class="stat-value">{{ currency_symbol }}{{ "%.2f"|format(net_income) }}</span>
+                <small class="muted">Income − Expenses</small>
+            </div>
+            <div class="stat-card purple">
+                <span class="stat-label">Documents</span>
+                <span class="stat-value">{{ doc_count }}</span>
+                <small class="muted">{{ txn_count }} transactions</small>
+            </div>
+        </div>
+
+        <div class="quick-actions">
+            <a href="/documents" class="action-btn">📤 Upload</a>
+            <a href="/journal" class="action-btn">📓 Journal</a>
+            <a href="/reports" class="action-btn">📊 Reports</a>
+            <a href="/calculator" class="action-btn">🧮 Tax</a>
+            <a href="/expenses" class="action-btn">➕ Expense</a>
+            <a href="/invoices/new" class="action-btn">📄 Invoice</a>
+            <a href="/accounts" class="action-btn">📋 Accounts</a>
+            <a href="/budgets" class="action-btn">🎯 Budgets</a>
+        </div>
+
+        <div class="card-grid">
+            <div class="card">
+                <h2>📓 Recent Journal Entries</h2>
+                {% if recent_txns %}
+                    {% for e in recent_txns[:5] %}
+                    <div class="deadline-item">
+                        <span>{{ e.entry_number }} — {{ e.description[:25] }}{% if e.description|length > 25 %}…{% endif %}</span>
+                        <small>{{ e.date.strftime('%b %d') }}</small>
+                    </div>
+                    {% endfor %}
+                    <a href="/journal" class="btn btn-block" style="margin-top:0.5rem">All Entries →</a>
+                {% else %}
+                    <p class="muted">No journal entries yet.</p>
+                    <form method="POST" action="/journal/post-from-txns">
+                        <button type="submit" class="btn btn-block">📤 Post from Bank</button>
+                    </form>
+                {% endif %}
+            </div>
+
+            <div class="card">
+                <h2>📊 Quick Reports</h2>
+                <div class="result-row"><span>Income</span><span class="green">{{ currency_symbol }}{{ "%.2f"|format(total_income) }}</span></div>
+                <div class="result-row"><span>Expenses</span><span class="red">{{ currency_symbol }}{{ "%.2f"|format(total_expenses) }}</span></div>
+                <div class="result-row total"><span>Net</span><span>{{ currency_symbol }}{{ "%.2f"|format(net_income) }}</span></div>
+                <div class="result-row"><span>Est. Tax (30%)</span><span class="red">{{ currency_symbol }}{{ "%.2f"|format(net_income * 0.30) }}</span></div>
+                <a href="/calculator" class="btn btn-block" style="margin-top:0.5rem">🧮 Calculate Tax →</a>
+                <a href="/reports" class="btn btn-block">📊 Full Reports →</a>
+            </div>
+
+            <div class="card">
+                <h2>📅 Upcoming Deadlines</h2>
+                {% if upcoming_deadlines %}
+                    {% for d in upcoming_deadlines %}
+                    <div class="deadline-item">
+                        <span>{{ d.title }}</span>
+                        <small>{{ d.due_date.strftime('%b %d') }}</small>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="muted">No upcoming deadlines</p>
+                {% endif %}
+                <a href="/organizer" class="btn btn-block" style="margin-top:0.5rem">Organizer →</a>
+            </div>
+
+            {% if mode == 'personal' %}
+            <div class="card">
+                <h2>💰 Savings Goals</h2>
+                {% if savings_goals %}
+                    {% for g in savings_goals %}
+                    <div class="deadline-item">
+                        <span>{{ g.name }}</span>
+                        <small>{{ currency_symbol }}{{ "%.0f"|format(g.current_amount) }}/{{ currency_symbol }}{{ "%.0f"|format(g.target_amount) }}</small>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+                <details style="margin-top:0.5rem">
+                    <summary style="cursor:pointer;color:#58a6ff;font-size:0.85rem">+ New Goal</summary>
+                    <form method="POST" action="/savings/add" style="margin-top:0.5rem">
+                        <div class="form-group"><input type="text" name="name" placeholder="Goal name" required></div>
+                        <div class="form-group"><input type="number" name="target_amount" step="0.01" placeholder="Target $" required></div>
+                        <button type="submit" class="btn btn-block">➕ Add Goal</button>
+                    </form>
+                </details>
+            </div>
+            {% endif %}
+        </div>
+    </main>
+</body>
+</html>

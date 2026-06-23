@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#161b22">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="TaxHelper">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <title>Welcome — Tax Helper</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script>
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+        if (window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) {
+            document.documentElement.classList.add('pwa-mode');
+        }
+    </script>
+</head>
+<body>
+    <main class="container" style="max-width:700px; text-align:center; padding-top:3rem">
+        <div style="font-size:4rem; margin-bottom:1rem">📊</div>
+        <h1 style="font-size:2rem">Welcome to TaxHelper</h1>
+        <p style="color:#8b949e; font-size:1.1rem; margin-bottom:2rem">
+            Your all-in-one business tax assistant — upload bank statements, track expenses, generate invoices, and stay on top of deadlines.
+        </p>
+
+        <div class="steps">
+            <div class="step-card">
+                <div class="step-num">1</div>
+                <h3>📤 Upload Your Documents</h3>
+                <p>Bank statements, receipts, and invoices — drop them in and we'll sort them out.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-num">2</div>
+                <h3>🏷️ Auto-Categorize</h3>
+                <p>Transactions are sorted by category automatically. Review and adjust.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-num">3</div>
+                <h3>💰 Calculate & Save</h3>
+                <p>See your taxable income, estimate what you owe, and track payments.</p>
+            </div>
+        </div>
+
+        <div style="display:flex; gap:1rem; justify-content:center; flex-wrap:wrap; margin-top:2rem">
+            <a href="/documents" class="btn" style="padding:0.8rem 2rem; font-size:1.1rem">
+                📤 Upload Bank Statement
+            </a>
+            <a href="/expenses" class="btn" style="padding:0.8rem 2rem; font-size:1.1rem">
+                ✏️ Enter Manually
+            </a>
+        </div>
+
+        <div style="margin-top:2rem; padding:1rem; background:#1c2128; border-radius:8px">
+            <p style="color:#8b949e; font-size:0.9rem">
+                💡 <strong>Tip:</strong> Download your bank statement as CSV from your bank's website, then upload it here. We'll read every row and sort everything by category automatically.
+            </p>
+        </div>
+
+        <div style="margin-top:1.5rem">
+            <a href="/" style="color:#58a6ff; font-size:0.85rem">Skip to Dashboard →</a>
+        </div>
+    </main>
+</body>
+</html>

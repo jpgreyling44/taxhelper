@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#161b22">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="TaxHelper">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <title>Tax Helper — Documents</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script>
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+        // Detect standalone mode (installed PWA) and hide install prompt
+        if (window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) {
+            document.documentElement.classList.add('pwa-mode');
+        }
+    </script>
+</head>
+<body>
+    <nav class="nav">
+        <a href="/" class="logo">📊 TaxHelper</a>
+        <div class="nav-links">
+            <a href="/">Dashboard</a>
+            <a href="/accounts">📋 Accounts</a>
+            <a href="/journal">📓 Journal</a>
+            <a href="/reports">📊 Reports</a>
+            <a href="/budgets">🎯 Budgets</a>
+            <a href="/documents" class="active">📤 Documents</a>
+            <a href="/transactions">Transactions</a>
+            <a href="/calculator">Calculator</a>
+            <a href="/invoices">Invoices</a>
+            <a href="/organizer">Organizer</a>
+            <a href="/settings">⚙️</a>
+            {% if current_user %}
+            <span class="auth-link">{{ current_user.username }}</span>
+            <form method="POST" action="/logout" style="display:inline">
+                <button type="submit" class="auth-link" style="background:none;border:none;cursor:pointer">🚪</button>
+            </form>
+            {% endif %}
+        </div>
+        <div class="mode-badge">{{ mode|upper }}</div>
+    </nav>
+
+    <main class="container">
+        <h1>📤 Upload Documents</h1>
+        <p class="muted" style="margin-bottom:1.5rem">
+            Upload bank statements (CSV), receipts, invoices, or tax forms. CSV files are parsed automatically.
+        </p>
+
+        <div class="card upload-card" id="drop-zone">
+            <div class="upload-area">
+                <div class="upload-icon">📁</div>
+                <p><strong>Drop files here</strong> or click to browse</p>
+                <p class="muted" style="font-size:0.85rem">Supports CSV, PDF, PNG, JPG</p>
+                <form method="POST" action="/documents/upload" enctype="multipart/form-data" id="upload-form" style="margin-top:1rem">
+                    <div class="form-group">
+                        <select name="doc_category" required>
+                            <option value="bank_statement">🏦 Bank Statement</option>
+                            <option value="receipt">🧾 Receipt</option>
+                            <option value="invoice_pdf">📄 Invoice</option>
+                            <option value="tax_form">📋 Tax Form</option>
+                            <option value="other">📁 Other</option>
+                        </select>
+                    </div>
+                    <input type="file" name="file" accept=".csv,.pdf,.png,.jpg,.jpeg,.gif" required style="margin-bottom:0.5rem" id="file-input">
+                    <button type="submit" class="btn btn-block">📤 Upload & Process</button>
+                </form>
+            </div>
+        </div>
+
+        {% if documents %}
+        <div class="card" style="margin-top:1rem">
+            <h2>📂 Uploaded Documents</h2>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>File</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                        <th>Transactions</th>
+                        <th>Period</th>
+                        <th>Income</th>
+                        <th>Expenses</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for d in documents %}
+                    <tr>
+                        <td>
+                            <strong>{{ d.original_name }}</strong><br>
+                            <small class="muted">{{ (d.file_size / 1024)|round(1) }} KB</small>
+                        </td>
+                        <td>
+                            {% if d.doc_category == 'bank_statement' %}🏦 Bank Statement
+                            {% elif d.doc_category == 'receipt' %}🧾 Receipt
+                            {% elif d.doc_category == 'invoice_pdf' %}📄 Invoice
+                            {% elif d.doc_category == 'tax_form' %}📋 Tax Form
+                            {% else %}📁 Other{% endif %}
+                        </td>
+                        <td>
+                            {% if d.status == 'parsed' %}
+                                <span class="status status-paid">✅ Parsed</span>
+                            {% elif d.status == 'error' %}
+                                <span class="status status-overdue">❌ Error</span>
+                            {% else %}
+                                <span class="status status-draft">📤 Uploaded</span>
+                                {% if d.file_type == 'csv' %}
+                                <form method="POST" action="/documents/parse/{{ d.id }}" style="display:inline">
+                                    <button type="submit" class="btn-sm">Parse Now</button>
+                                </form>
+                                {% endif %}
+                            {% endif %}
+                        </td>
+                        <td>{{ d.transaction_count }}</td>
+                        <td>
+                            {% if d.date_from and d.date_to %}
+                                {{ d.date_from.strftime('%b %d') }} — {{ d.date_to.strftime('%b %d') }}
+                            {% else %}—{% endif %}
+                        </td>
+                        <td class="green">{% if d.total_credits > 0 %}{{ currency_symbol }}{{ "%.2f"|format(d.total_credits) }}{% else %}—{% endif %}</td>
+                        <td class="red">{% if d.total_debits > 0 %}{{ currency_symbol }}{{ "%.2f"|format(d.total_debits) }}{% else %}—{% endif %}</td>
+                        <td>
+                            <form method="POST" action="/documents/delete/{{ d.id }}" onsubmit="return confirm('Delete this document and all its transactions?')">
+                                <button type="submit" class="btn-sm danger">✕</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="card" style="text-align:center; padding:3rem; margin-top:1rem">
+            <p style="font-size:1.2rem; color:#8b949e">No documents uploaded yet</p>
+            <p class="muted" style="margin-top:0.5rem">Upload a CSV bank statement to get started — we'll parse everything automatically.</p>
+        </div>
+        {% endif %}
+
+        <div class="card" style="margin-top:1rem; background:#1c2128">
+            <h3>ℹ️ How It Works</h3>
+            <ol style="color:#8b949e; font-size:0.9rem; line-height:1.8">
+                <li><strong>Download</strong> your bank statement as CSV from your bank's website</li>
+                <li><strong>Upload</strong> it here — select "Bank Statement" as the type</li>
+                <li><strong>Auto-parsed</strong> — we read every transaction and sort it by category</li>
+                <li><strong>Review</strong> transactions in the Transactions tab — fix any categories</li>
+                <li><strong>Done</strong> — your income and expenses are ready for tax calculation</li>
+            </ol>
+        </div>
+    </main>
+
+    <script>
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.style.borderColor = '#58a6ff'; });
+        dropZone.addEventListener('dragleave', () => { dropZone.style.borderColor = '#30363d'; });
+        dropZone.addEventListener('drop', e => {
+            e.preventDefault();
+            dropZone.style.borderColor = '#30363d';
+            if (e.dataTransfer.files.length) {
+                fileInput.files = e.dataTransfer.files;
+                document.getElementById('upload-form').submit();
+            }
+        });
+    </script>
+</body>
+</html>

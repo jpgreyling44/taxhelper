@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#161b22">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="TaxHelper">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <title>Books — Tax Helper</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script>
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+        if (window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) {
+            document.documentElement.classList.add('pwa-mode');
+        }
+    </script>
+</head>
+<body>
+    <nav class="nav">
+        <a href="/" class="logo">📊 TaxHelper</a>
+        <div class="nav-links">
+            <a href="/">Dashboard</a>
+            <a href="/documents">📤 Documents</a>
+            <a href="/transactions">Transactions</a>
+            <a href="/books" class="active">Books</a>
+            <a href="/calculator">Calculator</a>
+            <a href="/expenses">Expenses</a>
+            <a href="/invoices">Invoices</a>
+            <a href="/organizer">Organizer</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        <h1>📒 Financial Books — {{ year }}</h1>
+        <p class="muted" style="margin-bottom:1.5rem">
+            Combined view of all your financial data: uploaded statements + manual entries + invoices.
+        </p>
+
+        <div class="stats-grid">
+            <div class="stat-card green">
+                <span class="stat-label">Total Income</span>
+                <span class="stat-value">{{ currency_symbol }}{{ "%.2f"|format(total_income) }}</span>
+                <span class="muted" style="font-size:0.8rem">{{ currency_symbol }}{{ "%.2f"|format(txn_income) }} from statements · {{ currency_symbol }}{{ "%.2f"|format(inv_income) }} from invoices</span>
+            </div>
+            <div class="stat-card red">
+                <span class="stat-label">Total Expenses</span>
+                <span class="stat-value">{{ currency_symbol }}{{ "%.2f"|format(total_expenses) }}</span>
+                <span class="muted" style="font-size:0.8rem">{{ currency_symbol }}{{ "%.2f"|format(txn_expenses) }} from statements · {{ currency_symbol }}{{ "%.2f"|format(manual_expenses) }} manual</span>
+            </div>
+            <div class="stat-card {% if net_income >= 0 %}blue{% else %}red{% endif %}">
+                <span class="stat-label">Net Income</span>
+                <span class="stat-value">{{ currency_symbol }}{{ "%.2f"|format(net_income) }}</span>
+            </div>
+        </div>
+
+        <div class="two-col">
+            <div class="card">
+                <h2>📊 Breakdown by Category</h2>
+                {% if cat_breakdown %}
+                <div style="margin-top:0.5rem">
+                    {% for cat, amt in cat_breakdown.items() %}
+                    <div class="result-row">
+                        <span>{{ cat }}</span>
+                        <span class="red">{{ currency_symbol }}{{ "%.2f"|format(amt) }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="muted">No categorized expenses yet. Upload bank statements or add expenses to see a breakdown.</p>
+                {% endif %}
+            </div>
+
+            <div class="card">
+                <h2>📋 Records Summary</h2>
+                <div class="result-row"><span>📄 Bank Transactions</span><span>{{ txn_count }}</span></div>
+                <div class="result-row"><span>🧾 Manual Expenses</span><span>{{ expense_count }}</span></div>
+                <div class="result-row"><span>📑 Invoices</span><span>{{ inv_count }}</span></div>
+                <hr>
+                <div class="result-row total">
+                    <span>Taxable Income</span>
+                    <span>{{ currency_symbol }}{{ "%.2f"|format(net_income) }}</span>
+                </div>
+                <div class="result-row">
+                    <span>Est. Tax (30%)</span>
+                    <span class="red">{{ currency_symbol }}{{ "%.2f"|format(net_income * 0.30) }}</span>
+                </div>
+                <hr>
+                <a href="/calculator" class="btn btn-block">🧮 Full Tax Calculator</a>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top:1rem; background:#1c2128">
+            <h3>💡 What's included here?</h3>
+            <ul style="color:#8b949e; font-size:0.9rem; line-height:1.8; padding-left:1.2rem">
+                <li><strong>From bank statements:</strong> All transactions uploaded via Documents, sorted and categorized</li>
+                <li><strong>From expenses:</strong> Manual expense entries you added directly</li>
+                <li><strong>From invoices:</strong> Paid invoices counted as income</li>
+                <li><strong>Not included:</strong> Uncategorized transactions or non-deductible items — review in Transactions tab</li>
+            </ul>
+        </div>
+    </main>
+</body>
+</html>

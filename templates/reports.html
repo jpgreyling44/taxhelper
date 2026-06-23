@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#161b22">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="TaxHelper">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <title>Financial Reports</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script>
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+        if (window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) {
+            document.documentElement.classList.add('pwa-mode');
+        }
+    </script>
+</head>
+<body>
+    <nav class="nav">
+        <a href="/" class="logo">📊 TaxHelper</a>
+        <div class="nav-links">
+            <a href="/">Dashboard</a>
+            <a href="/accounts">📋 Accounts</a>
+            <a href="/journal">📓 Journal</a>
+            <a href="/reports" class="active">📊 Reports</a>
+            <a href="/budgets">🎯 Budgets</a>
+            <a href="/documents">📤 Documents</a>
+            <a href="/transactions">Transactions</a>
+            <a href="/calculator">Calculator</a>
+            <a href="/invoices">Invoices</a>
+            <a href="/organizer">Organizer</a>
+            <a href="/settings">⚙️</a>
+            {% if current_user %}
+            <span class="auth-link">{{ current_user.username }}</span>
+            <form method="POST" action="/logout" style="display:inline">
+                <button type="submit" class="auth-link" style="background:none;border:none;cursor:pointer">🚪</button>
+            </form>
+            {% endif %}
+        </div>
+        <div class="mode-badge">{{ mode|upper }}</div>
+    </nav>
+
+    <main class="container">
+        <h1>📊 Financial Reports</h1>
+
+        <div class="toolbar">
+            <div class="toolbar-form">
+                <a href="/reports?report=pl&period={{ period }}" class="btn {% if report == 'pl' %}done{% endif %}">📈 P&L</a>
+                <a href="/reports?report=balance_sheet&period={{ period }}" class="btn {% if report == 'balance_sheet' %}done{% endif %}">📊 Balance Sheet</a>
+                <a href="/reports?report=cash_flow&period={{ period }}" class="btn {% if report == 'cash_flow' %}done{% endif %}">💵 Cash Flow</a>
+                <span class="muted" style="margin:0 0.5rem">|</span>
+                <a href="/reports?report={{ report }}&period=month" class="btn {% if period == 'month' %}done{% endif %}">Month</a>
+                <a href="/reports?report={{ report }}&period=quarter" class="btn {% if period == 'quarter' %}done{% endif %}">Quarter</a>
+                <a href="/reports?report={{ report }}&period=ytd" class="btn {% if period == 'ytd' %}done{% endif %}">YTD</a>
+                <a href="/reports?report={{ report }}&period=year" class="btn {% if period == 'year' %}done{% endif %}">Year</a>
+            </div>
+        </div>
+
+        {% if report == 'pl' or report == 'balance_sheet' %}
+        <div class="two-col">
+            {% if report == 'pl' %}
+            {# ── P&L Statement ── #}
+            <div class="card">
+                <h2>📈 Profit & Loss</h2>
+                <p class="muted" style="font-size:0.85rem">{{ from_date }} — {{ to_date }}</p>
+                <h3 style="margin-top:1rem">Income</h3>
+                {% for d in income_data %}
+                <div class="result-row"><span>{{ d.code }} {{ d.name }}</span><span class="green">{{ currency_symbol }}{{ "%.2f"|format(d.balance) }}</span></div>
+                {% endfor %}
+                <div class="result-row total"><span>Total Income</span><span class="green">{{ currency_symbol }}{{ "%.2f"|format(total_income) }}</span></div>
+
+                <h3 style="margin-top:1rem">Expenses</h3>
+                {% for d in expense_data %}
+                <div class="result-row"><span>{{ d.code }} {{ d.name }}</span><span class="red">{{ currency_symbol }}{{ "%.2f"|format(d.balance) }}</span></div>
+                {% endfor %}
+                <div class="result-row total"><span>Total Expenses</span><span class="red">{{ currency_symbol }}{{ "%.2f"|format(total_expenses) }}</span></div>
+                <hr>
+                <div class="result-row tax-due"><span>Net Profit / Loss</span><span>{{ currency_symbol }}{{ "%.2f"|format(net_profit) }}</span></div>
+            </div>
+            {% endif %}
+
+            {% if report == 'balance_sheet' %}
+            {# ── Balance Sheet ── #}
+            <div class="card">
+                <h2>📊 Balance Sheet</h2>
+                <p class="muted" style="font-size:0.85rem">As of {{ today }}</p>
+                <h3 style="margin-top:1rem">Assets</h3>
+                {% for d in asset_data %}<div class="result-row"><span>{{ d.code }} {{ d.name }}</span><span class="green">{{ currency_symbol }}{{ "%.2f"|format(d.balance) }}</span></div>{% endfor %}
+                <div class="result-row total"><span>Total Assets</span><span class="green">{{ currency_symbol }}{{ "%.2f"|format(total_assets) }}</span></div>
+
+                <h3 style="margin-top:1rem">Liabilities</h3>
+                {% for d in liability_data %}<div class="result-row"><span>{{ d.code }} {{ d.name }}</span><span class="red">{{ currency_symbol }}{{ "%.2f"|format(d.balance) }}</span></div>{% endfor %}
+                <div class="result-row total"><span>Total Liabilities</span><span class="red">{{ currency_symbol }}{{ "%.2f"|format(total_liabilities) }}</span></div>
+
+                <h3 style="margin-top:1rem">Equity</h3>
+                {% for d in equity_data %}<div class="result-row"><span>{{ d.code }} {{ d.name }}</span><span>{{ currency_symbol }}{{ "%.2f"|format(d.balance) }}</span></div>{% endfor %}
+                <div class="result-row total"><span>Total Equity</span><span>{{ currency_symbol }}{{ "%.2f"|format(total_equity) }}</span></div>
+                <hr>
+                <div class="result-row total"><span>Liabilities + Equity</span><span>{{ currency_symbol }}{{ "%.2f"|format(total_liabilities + total_equity) }}</span></div>
+                <div class="result-row tax-due"><span>Net Worth</span><span>{{ currency_symbol }}{{ "%.2f"|format(net_worth_calc) }}</span></div>
+            </div>
+            {% endif %}
+
+            {# Right column: quick stats #}
+            <div>
+                <div class="card" style="background:#1c2128">
+                    <h3>📈 Quick Stats</h3>
+                    <div class="result-row"><span>Revenue</span><span class="green">{{ currency_symbol }}{{ "%.2f"|format(total_income) }}</span></div>
+                    <div class="result-row"><span>Expenses</span><span class="red">{{ currency_symbol }}{{ "%.2f"|format(total_expenses) }}</span></div>
+                    <div class="result-row total"><span>Profit Margin</span><span>
+                        {% if total_income > 0 %}{{ "%.1f"|format(net_profit / total_income * 100) }}%{% else %}—{% endif %}
+                    </span></div>
+                    <hr>
+                    <div class="result-row"><span>Assets</span><span class="green">{{ currency_symbol }}{{ "%.2f"|format(total_assets) }}</span></div>
+                    <div class="result-row"><span>Liabilities</span><span class="red">{{ currency_symbol }}{{ "%.2f"|format(total_liabilities) }}</span></div>
+                    <div class="result-row total"><span>Debt Ratio</span><span>
+                        {% if total_assets > 0 %}{{ "%.1f"|format(total_liabilities / total_assets * 100) }}%{% else %}—{% endif %}
+                    </span></div>
+                </div>
+
+                {% if mode == 'personal' %}
+                <div class="card" style="margin-top:1rem">
+                    <h3>💰 Net Worth</h3>
+                    <p class="big-num" style="font-size:1.8rem">{{ currency_symbol }}{{ "%.2f"|format(net_worth_calc) }}</p>
+                    <div class="result-row"><span>Assets</span><span class="green">{{ currency_symbol }}{{ "%.2f"|format(total_assets) }}</span></div>
+                    <div class="result-row"><span>Debts</span><span class="red">{{ currency_symbol }}{{ "%.2f"|format(total_liabilities) }}</span></div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if report == 'cash_flow' %}
+        <div class="card">
+            <h2>💵 Cash Flow — {{ from_date }} to {{ to_date }}</h2>
+            <table class="table">
+                <thead>
+                    <tr><th>Month</th><th>Income</th><th>Expenses</th><th>Net</th></tr>
+                </thead>
+                <tbody>
+                    {% for m in cash_flow %}
+                    <tr>
+                        <td><strong>{{ ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m.month-1] }}</strong></td>
+                        <td class="green">{{ currency_symbol }}{{ "%.2f"|format(m.income) }}</td>
+                        <td class="red">{{ currency_symbol }}{{ "%.2f"|format(m.expenses) }}</td>
+                        <td class="{% if m.net >= 0 %}green{% else %}red{% endif %}">{{ currency_symbol }}{{ "%.2f"|format(m.net) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        {% if total_income == 0 and total_expenses == 0 %}
+        <div class="card" style="text-align:center;padding:2rem;margin-top:1rem">
+            <p class="muted" style="font-size:1.1rem">No data yet. Post transactions to the journal to see reports.</p>
+            <a href="/journal" class="btn" style="margin-top:1rem">📓 Go to Journal →</a>
+        </div>
+        {% endif %}
+    </main>
+</body>
+</html>

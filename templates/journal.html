@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#161b22">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="TaxHelper">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <title>General Journal</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script>
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+        if (window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) {
+            document.documentElement.classList.add('pwa-mode');
+        }
+    </script>
+</head>
+<body>
+    <nav class="nav">
+        <a href="/" class="logo">📊 TaxHelper</a>
+        <div class="nav-links">
+            <a href="/">Dashboard</a>
+            <a href="/accounts">📋 Accounts</a>
+            <a href="/journal" class="active">📓 Journal</a>
+            <a href="/reports">📊 Reports</a>
+            <a href="/budgets">🎯 Budgets</a>
+            <a href="/documents">📤 Documents</a>
+            <a href="/transactions">Transactions</a>
+            <a href="/calculator">Calculator</a>
+            <a href="/invoices">Invoices</a>
+            <a href="/organizer">Organizer</a>
+            <a href="/settings">⚙️</a>
+            {% if current_user %}
+            <span class="auth-link">{{ current_user.username }}</span>
+            <form method="POST" action="/logout" style="display:inline">
+                <button type="submit" class="auth-link" style="background:none;border:none;cursor:pointer">🚪</button>
+            </form>
+            {% endif %}
+        </div>
+        <div class="mode-badge">{{ mode|upper }}</div>
+    </nav>
+
+    <main class="container">
+        <div class="flex-row">
+            <h1>📓 General Journal</h1>
+            <div style="display:flex;gap:0.5rem">
+                <form method="POST" action="/journal/post-from-txns" style="display:inline">
+                    <button type="submit" class="btn">📤 Post from Bank Txns</button>
+                </form>
+                <a href="/journal/new" class="btn">+ New Entry</a>
+            </div>
+        </div>
+        <p class="muted" style="margin-bottom:1rem">
+            Double-entry journal — every transaction has equal debits and credits.
+        </p>
+
+        {% if entry_data %}
+        {% for entry, lines in entry_data %}
+        <div class="card" style="margin-bottom:0.75rem">
+            <div class="flex-row" style="margin-bottom:0.5rem">
+                <div>
+                    <strong>{{ entry.entry_number }}</strong>
+                    <span class="muted" style="margin-left:0.5rem">{{ entry.date.strftime('%b %d, %Y') }}</span>
+                    <span class="tag" style="margin-left:0.5rem">{{ entry.entry_type }}</span>
+                </div>
+                <small class="muted">{{ entry.description }}</small>
+            </div>
+            <table class="table">
+                <thead>
+                    <tr><th>Account</th><th>Description</th><th>Debit</th><th>Credit</th></tr>
+                </thead>
+                <tbody>
+                    {% for line, acct in lines %}
+                    <tr>
+                        <td><strong>{{ acct.code }}</strong> {{ acct.name }}</td>
+                        <td><small>{{ line.description }}</small></td>
+                        <td class="green">{% if line.debit > 0 %}{{ currency_symbol }}{{ "%.2f"|format(line.debit) }}{% endif %}</td>
+                        <td class="red">{% if line.credit > 0 %}{{ currency_symbol }}{{ "%.2f"|format(line.credit) }}{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endfor %}
+
+        {% if total_pages > 1 %}
+        <div style="text-align:center;margin-top:1rem">
+            {% for p in range(1, total_pages + 1) %}
+            <a href="/journal?page={{ p }}" class="btn-sm {% if p == page %}done{% endif %}">{{ p }}</a>
+            {% endfor %}
+            <span class="muted" style="margin-left:0.5rem">{{ total_entries }} total entries</span>
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="card" style="text-align:center;padding:3rem">
+            <p style="font-size:1.2rem;color:#8b949e">No journal entries yet</p>
+            <p class="muted">Post transactions from uploaded bank statements or create a manual entry.</p>
+            <div style="margin-top:1rem;display:flex;gap:0.5rem;justify-content:center">
+                <form method="POST" action="/journal/post-from-txns">
+                    <button type="submit" class="btn">📤 Post Bank Transactions</button>
+                </form>
+                <a href="/journal/new" class="btn">+ Create Entry</a>
+            </div>
+        </div>
+        {% endif %}
+    </main>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#161b22">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="TaxHelper">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <title>Settings</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script>
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+        if (window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) {
+            document.documentElement.classList.add('pwa-mode');
+        }
+    </script>
+</head>
+<body>
+    <nav class="nav">
+        <a href="/" class="logo">📊 TaxHelper</a>
+        <div class="nav-links">
+            <a href="/">Dashboard</a>
+            <a href="/accounts">📋 Accounts</a>
+            <a href="/journal">📓 Journal</a>
+            <a href="/reports">📊 Reports</a>
+            <a href="/budgets">🎯 Budgets</a>
+            <a href="/documents">📤 Documents</a>
+            <a href="/transactions">Transactions</a>
+            <a href="/calculator">Calculator</a>
+            <a href="/invoices">Invoices</a>
+            <a href="/organizer">Organizer</a>
+            <a href="/settings" class="active">⚙️</a>
+        </div>
+        <div class="mode-badge">{{ mode|upper }}</div>
+    </nav>
+
+    <main class="container">
+        <h1>⚙️ Settings</h1>
+
+        <div class="two-col">
+            <div class="card">
+                <h2>👤 {{ mode|capitalize }} Profile</h2>
+                {% if profile and profile.is_setup_complete %}
+                    <div style="margin-bottom:0.75rem">
+                        <p><strong>{{ profile.business_name or profile.full_name }}</strong></p>
+                        {% if profile.email %}<p class="muted">📧 {{ profile.email }}</p>{% endif %}
+                        {% if profile.phone %}<p class="muted">📞 {{ profile.phone }}</p>{% endif %}
+                        {% if profile.tax_id %}<p class="muted">🏛️ {{ profile.tax_id }}</p>{% endif %}
+                    </div>
+                    <a href="/profile" class="btn">✏️ Edit Profile</a>
+                {% else %}
+                    <p class="muted" style="margin-bottom:0.75rem">No profile set up yet.</p>
+                    <a href="/profile" class="btn">👋 Set Up Profile</a>
+                {% endif %}
+            </div>
+            <div class="card">
+                <h2>🔄 Mode</h2>
+                <p class="muted" style="margin-bottom:0.75rem">
+                    Current mode: <strong>{{ mode|upper }}</strong>
+                </p>
+                <p style="font-size:0.9rem;color:#8b949e;margin-bottom:1rem">
+                    <strong>Business:</strong> Chart of accounts for business (income, COGS, operating expenses, assets/liabilities).<br>
+                    <strong>Personal:</strong> Personal finance accounts (salary, housing, groceries, net worth tracking).
+                </p>
+                <form method="POST" action="/settings/mode">
+                    <select name="new_mode">
+                        <option value="business" {% if mode == 'business' %}selected{% endif %}>💼 Business</option>
+                        <option value="personal" {% if mode == 'personal' %}selected{% endif %}>🏠 Personal</option>
+                    </select>
+                    <button type="submit" class="btn btn-block" style="margin-top:0.5rem">Switch Mode</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>💰 Currency</h2>
+                <p class="muted" style="margin-bottom:0.5rem">
+                    Current: <strong>{{ currency_symbol }} {{ currency_code }}</strong>
+                </p>
+                <form method="POST" action="/settings/currency">
+                    <select name="new_currency">
+                        {% for code, info in currencies.items() %}
+                        <option value="{{ code }}" {% if currency_code == code %}selected{% endif %}>
+                            {{ info.symbol }} {{ code }} — {{ info.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-block" style="margin-top:0.5rem">Change Currency</button>
+                </form>
+            </div>
+
+            <div>
+                <div class="card">
+                    <h2>📊 About TaxHelper</h2>
+                    <p class="muted" style="font-size:0.9rem;line-height:1.7">
+                        <strong>Version:</strong> 2.0 (Full Accounting)<br>
+                        <strong>Engine:</strong> Double-entry accounting with Chart of Accounts<br>
+                        <strong>Platforms:</strong> PWA (iOS/Android/Desktop)<br>
+                        <strong>Data:</strong> Local SQLite — all yours<br>
+                        <strong>PWA:</strong> Installable on iPhone, iPad, Android, Chrome, Edge
+                    </p>
+                </div>
+
+                <div class="card" style="margin-top:1rem">
+                    <h3>💡 Tips</h3>
+                    <ul style="color:#8b949e;font-size:0.88rem;line-height:1.8;padding-left:1.2rem">
+                        <li>Use <strong>Business mode</strong> for freelancing, LLC, or any business</li>
+                        <li>Use <strong>Personal mode</strong> for household budget and net worth</li>
+                        <li>Upload CSV bank statements to auto-populate transactions</li>
+                        <li>Post transactions to the Journal for proper double-entry</li>
+                        <li>Check Reports for P&L, Balance Sheet, and Cash Flow</li>
+                        <li>Set budgets to track spending vs targets</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#161b22">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="TaxHelper">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <title>Invoices</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script>
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+        if (window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) {
+            document.documentElement.classList.add('pwa-mode');
+        }
+    </script>
+</head>
+<body>
+    <nav class="nav">
+        <a href="/" class="logo">📊 TaxHelper</a>
+        <div class="nav-links">
+            <a href="/">Dashboard</a>
+            <a href="/accounts">📋 Accounts</a>
+            <a href="/journal">📓 Journal</a>
+            <a href="/reports">📊 Reports</a>
+            <a href="/budgets">🎯 Budgets</a>
+            <a href="/documents">📤 Documents</a>
+            <a href="/transactions">Transactions</a>
+            <a href="/calculator">Calculator</a>
+            <a href="/invoices" class="active">Invoices</a>
+            <a href="/organizer">Organizer</a>
+            <a href="/settings">⚙️</a>
+            {% if current_user %}
+            <span class="auth-link">{{ current_user.username }}</span>
+            <form method="POST" action="/logout" style="display:inline">
+                <button type="submit" class="auth-link" style="background:none;border:none;cursor:pointer">🚪</button>
+            </form>
+            {% endif %}
+        </div>
+        <div class="mode-badge">{{ mode|upper }}</div>
+    </nav>
+
+    <main class="container">
+        <div class="flex-row">
+            <h1>📄 Invoices</h1>
+            <a href="/invoices/new" class="btn">+ New Invoice</a>
+        </div>
+
+        {% if invoices %}
+        <div class="card" style="margin-top:1rem">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Client</th>
+                        <th>Issued</th>
+                        <th>Due</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for inv in invoices %}
+                    {% set overdue = inv.status in ('sent','draft') and inv.due_date < now.date() %}
+                    <tr class="{% if overdue %}row-overdue{% endif %}">
+                        <td><strong>{{ inv.invoice_number }}</strong></td>
+                        <td>{{ inv.client_name }}</td>
+                        <td>{{ inv.issue_date.strftime('%b %d') }}</td>
+                        <td>{{ inv.due_date.strftime('%b %d') }}</td>
+                        <td><strong>{{ inv.currency }} {{ currency_symbol }}{{ "%.2f"|format(inv.total) }}</strong></td>
+                        <td>
+                            <span class="status status-{{ inv.status }}">{{ inv.status }}</span>
+                            {% if overdue %}<span class="status status-overdue">OVERDUE</span>{% endif %}
+                        </td>
+                        <td class="action-cell">
+                            <a href="/invoices/edit/{{ inv.id }}" class="btn-sm">✏️</a>
+                            <form method="POST" action="/invoices/delete/{{ inv.id }}" onsubmit="return confirm('Delete invoice {{ inv.invoice_number }}?')" style="display:inline">
+                                <button type="submit" class="btn-sm danger">✕</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="card" style="margin-top:1rem;text-align:center;padding:3rem">
+            <p class="muted" style="font-size:1.2rem">No invoices yet</p>
+            <a href="/invoices/new" class="btn" style="margin-top:1rem">Create Your First Invoice</a>
+        </div>
+        {% endif %}
+    </main>
+</body>
+</html>

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#161b22">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="TaxHelper">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <title>{% if invoice %}Edit Invoice{% else %}New Invoice{% endif %}</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script>
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+        if (window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) {
+            document.documentElement.classList.add('pwa-mode');
+        }
+    </script>
+</head>
+<body>
+    <nav class="nav">
+        <a href="/" class="logo">📊 TaxHelper</a>
+        <div class="nav-links">
+            <a href="/">Dashboard</a>
+            <a href="/accounts">📋 Accounts</a>
+            <a href="/journal">📓 Journal</a>
+            <a href="/reports">📊 Reports</a>
+            <a href="/budgets">🎯 Budgets</a>
+            <a href="/documents">📤 Documents</a>
+            <a href="/transactions">Transactions</a>
+            <a href="/calculator">Calculator</a>
+            <a href="/invoices" class="active">Invoices</a>
+            <a href="/organizer">Organizer</a>
+            <a href="/settings">⚙️</a>
+            {% if current_user %}
+            <span class="auth-link">{{ current_user.username }}</span>
+            <form method="POST" action="/logout" style="display:inline">
+                <button type="submit" class="auth-link" style="background:none;border:none;cursor:pointer">🚪</button>
+            </form>
+            {% endif %}
+        </div>
+        <div class="mode-badge">{{ mode|upper }}</div>
+    </nav>
+
+    <main class="container">
+        <h1>{% if invoice %}✏️ Edit Invoice {{ invoice.invoice_number }}{% else %}📄 New Invoice{% endif %}</h1>
+
+        <div class="card">
+            <form method="POST" action="/invoices/save">
+                {% if invoice %}
+                <input type="hidden" name="invoice_id" value="{{ invoice.id }}">
+                {% else %}
+                <input type="hidden" name="invoice_id" value="0">
+                {% endif %}
+
+                <div class="two-col">
+                    <div class="form-group">
+                        <label>Client Name *</label>
+                        <input type="text" name="client_name" required value="{{ invoice.client_name if invoice else '' }}" placeholder="Client or Company Name">
+                    </div>
+                    <div class="form-group">
+                        <label>Client Email</label>
+                        <input type="email" name="client_email" value="{{ invoice.client_email if invoice else '' }}" placeholder="client@example.com">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Client Address</label>
+                    <textarea name="client_address" rows="2" placeholder="Street, City, State, ZIP">{{ invoice.client_address if invoice else '' }}</textarea>
+                </div>
+
+                <div class="two-col">
+                    <div class="form-group">
+                        <label>Issue Date</label>
+                        <input type="date" name="issue_date" value="{{ invoice.issue_date.isoformat() if invoice else today }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Due Date</label>
+                        <input type="date" name="due_date" value="{{ invoice.due_date.isoformat() if invoice else today }}" required>
+                    </div>
+                </div>
+
+                <hr>
+
+                <h3>Line Items</h3>
+                <div id="items-container">
+                    <div class="item-row header-row">
+                        <span style="flex:3">Description</span>
+                        <span style="flex:1;text-align:center">Qty</span>
+                        <span style="flex:1;text-align:right">Price</span>
+                        <span style="flex:1;text-align:right">Total</span>
+                        <span style="width:30px"></span>
+                    </div>
+                </div>
+                <button type="button" class="btn" onclick="addItem()" style="margin:0.5rem 0">+ Add Line Item</button>
+
+                <div class="two-col" style="margin-top:1rem">
+                    <div class="form-group">
+                        <label>Tax Rate (%)</label>
+                        <input type="number" name="tax_rate" step="0.01" min="0" value="{{ invoice.tax_rate if invoice else 0 }}" placeholder="e.g. 10">
+                    </div>
+                    <div class="form-group">
+                        <label>Currency</label>
+                        <select name="currency">
+                            <option value="USD" {% if invoice and invoice.currency == 'USD' %}selected{% endif %}>USD $</option>
+                            <option value="EUR" {% if invoice and invoice.currency == 'EUR' %}selected{% endif %}>EUR €</option>
+                            <option value="GBP" {% if invoice and invoice.currency == 'GBP' %}selected{% endif %}>GBP £</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Status</label>
+                    <select name="status">
+                        <option value="draft" {% if invoice and invoice.status == 'draft' %}selected{% endif %}>Draft</option>
+                        <option value="sent" {% if invoice and invoice.status == 'sent' %}selected{% endif %}>Sent</option>
+                        <option value="paid" {% if invoice and invoice.status == 'paid' %}selected{% endif %}>Paid</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Notes (optional)</label>
+                    <textarea name="notes" rows="2" placeholder="Payment terms, thank you note, etc">{{ invoice.notes if invoice else '' }}</textarea>
+                </div>
+
+                <button type="submit" class="btn btn-block">💾 Save Invoice</button>
+            </form>
+        </div>
+    </main>
+
+    <script>
+        let itemIdx = 0;
+        const savedItems = {{ items_json|default('[]')|safe }};
+
+        function addItem(desc='', qty=1, price=0) {
+            const idx = itemIdx++;
+            const container = document.getElementById('items-container');
+            const div = document.createElement('div');
+            div.className = 'item-row';
+            div.id = 'item-' + idx;
+            div.innerHTML = `
+                <input type="text" name="item_desc_${idx}" placeholder="Service or product" value="${desc}" style="flex:3" required>
+                <input type="number" name="item_qty_${idx}" value="${qty}" min="1" style="flex:1;text-align:center" required>
+                <input type="number" name="item_price_${idx}" value="${price}" step="0.01" min="0" style="flex:1;text-align:right" required>
+                <span style="flex:1;text-align:right" id="item-total-${idx}">$${(qty * price).toFixed(2)}</span>
+                <button type="button" onclick="removeItem(${idx})" class="btn-sm danger" style="width:30px">✕</button>
+            `;
+            container.appendChild(div);
+
+            const qtyInput = div.querySelector(`[name="item_qty_${idx}"]`);
+            const priceInput = div.querySelector(`[name="item_price_${idx}"]`);
+            qtyInput.addEventListener('input', () => updateItemTotal(idx));
+            priceInput.addEventListener('input', () => updateItemTotal(idx));
+        }
+
+        function updateItemTotal(idx) {
+            const qty = parseFloat(document.querySelector(`[name="item_qty_${idx}"]`).value) || 0;
+            const price = parseFloat(document.querySelector(`[name="item_price_${idx}"]`).value) || 0;
+            document.getElementById('item-total-' + idx).textContent = '$' + (qty * price).toFixed(2);
+        }
+
+        function removeItem(idx) {
+            const el = document.getElementById('item-${idx}');
+            if (el) el.remove();
+        }
+
+        // Collect items into JSON on form submit
+        document.querySelector('form').addEventListener('submit', function(e) {
+            const items = [];
+            document.querySelectorAll('.item-row:not(.header-row)').forEach(row => {
+                const idx = row.id.split('-')[1];
+                const desc = row.querySelector(`[name="item_desc_${idx}"]`)?.value;
+                const qty = parseFloat(row.querySelector(`[name="item_qty_${idx}"]`)?.value) || 0;
+                const price = parseFloat(row.querySelector(`[name="item_price_${idx}"]`)?.value) || 0;
+                if (desc) items.push({description: desc, qty, price});
+            });
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'items_json';
+            input.value = JSON.stringify(items);
+            this.appendChild(input);
+        });
+
+        // Load saved items
+        if (savedItems.length) {
+            savedItems.forEach(item => addItem(item.description, item.qty, item.price));
+        }
+    </script>
+</body>
+</html>

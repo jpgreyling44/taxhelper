@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#161b22">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="TaxHelper">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <title>Chart of Accounts</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script>
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+        if (window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) {
+            document.documentElement.classList.add('pwa-mode');
+        }
+    </script>
+</head>
+<body>
+    <nav class="nav">
+        <a href="/" class="logo">📊 TaxHelper</a>
+        <div class="nav-links">
+            <a href="/">Dashboard</a>
+            <a href="/accounts" class="active">📋 Accounts</a>
+            <a href="/journal">📓 Journal</a>
+            <a href="/reports">📊 Reports</a>
+            <a href="/budgets">🎯 Budgets</a>
+            <a href="/documents">📤 Documents</a>
+            <a href="/transactions">Transactions</a>
+            <a href="/calculator">Calculator</a>
+            <a href="/invoices">Invoices</a>
+            <a href="/organizer">Organizer</a>
+            <a href="/settings">⚙️</a>
+            {% if current_user %}
+            <span class="auth-link">{{ current_user.username }}</span>
+            <form method="POST" action="/logout" style="display:inline">
+                <button type="submit" class="auth-link" style="background:none;border:none;cursor:pointer">🚪</button>
+            </form>
+            {% endif %}
+        </div>
+        <div class="mode-badge">{{ mode|upper }}</div>
+    </nav>
+
+    <main class="container">
+        <h1>📋 Chart of Accounts</h1>
+        <p class="muted" style="margin-bottom:1rem">
+            Accounts define where money flows. Every transaction posts to an account.
+        </p>
+
+        <div class="toolbar">
+            <details>
+                <summary style="cursor:pointer;font-weight:600;color:#58a6ff">+ New Account</summary>
+                <form method="POST" action="/accounts/add" style="margin-top:0.5rem" class="toolbar-form">
+                    <input type="text" name="code" placeholder="Code (e.g. 5300)" required style="flex:1">
+                    <input type="text" name="name" placeholder="Account Name" required style="flex:2">
+                    <select name="account_type" required style="flex:1">
+                        {% for t in account_types %}
+                        <option value="{{ t }}">{{ t|capitalize }}</option>
+                        {% endfor %}
+                    </select>
+                    <input type="text" name="subtype" placeholder="Subtype (optional)" style="flex:1">
+                    <button type="submit" class="btn">➕ Add</button>
+                </form>
+            </details>
+        </div>
+
+        {% set groups = {'asset': [], 'liability': [], 'equity': [], 'income': [], 'expense': []} %}
+        {% for a in account_data %}
+            {% set _ = groups[a.account_type].append(a) %}
+        {% endfor %}
+
+        {% for type_name in ['asset', 'liability', 'equity', 'income', 'expense'] %}
+        {% if groups[type_name] %}
+        <div class="card">
+            <h2>{{ type_name|capitalize }}s</h2>
+            <table class="table">
+                <thead>
+                    <tr><th>Code</th><th>Name</th><th>Type</th><th>Balance</th><th></th></tr>
+                </thead>
+                <tbody>
+                    {% for a in groups[type_name] %}
+                    <tr>
+                        <td><strong>{{ a.code }}</strong></td>
+                        <td>{{ a.name }}</td>
+                        <td><small class="muted">{{ a.subtype or '—' }}</small></td>
+                        <td class="{% if a.balance > 0 %}green{% elif a.balance < 0 %}red{% endif %}">
+                            {{ currency_symbol }}{{ "%.2f"|format(a.balance) }}
+                        </td>
+                        <td>
+                            <details style="display:inline">
+                                <summary style="cursor:pointer;font-size:0.8rem;color:#58a6ff">✏️</summary>
+                                <form method="POST" action="/accounts/edit/{{ a.id }}" style="display:inline-flex;gap:0.3rem">
+                                    <input type="text" name="name" value="{{ a.name }}" size="15">
+                                    <input type="text" name="subtype" value="{{ a.subtype or '' }}" size="10" placeholder="Subtype">
+                                    <button type="submit" class="btn-sm">💾</button>
+                                </form>
+                            </details>
+                            <form method="POST" action="/accounts/delete/{{ a.id }}" style="display:inline" onsubmit="return confirm('Delete {{ a.name }}?')">
+                                <button type="submit" class="btn-sm danger">✕</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+        {% endfor %}
+    </main>
+</body>
+</html>
