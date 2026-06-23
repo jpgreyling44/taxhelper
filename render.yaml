@@ -1,19 +1,11 @@
-# TaxHelper — Deploy to Render (Free Cloud Hosting)
-# 
-# 1. Push this folder to a GitHub repo
-# 2. Go to https://render.com → New → Web Service
-# 3. Connect your repo, Render auto-detects this file
-# 4. Set these environment variables:
-#    - PYTHON_VERSION: 3.11
-# 5. Deploy — free tier works great
-
 services:
   - type: web
     name: taxhelper
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    startCommand: python -m uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.0
